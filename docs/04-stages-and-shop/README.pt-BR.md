@@ -1,0 +1,165 @@
+| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
+|---|---|---|
+
+# 4. Fases, estrelas e a loja
+
+Este capítulo explica a progressão: o que cada fase muda, como as estrelas abrem novas fases,
+como pontos e moedas são contados e como os números foram testados.
+
+## Cada fase muda as regras
+
+Uma fase nova não é só um mapa novo. Cada uma acrescenta uma ideia, e a primeira é bem fácil
+de propósito: quem nunca jogou deve fugir na primeira tentativa.
+
+| # | Fase | Ideia nova | Comida | Tempo-alvo | Estrelas para abrir |
+|---|---|---|---|---|---|
+| 1 | Sala de Estar | Só o dono, lento e atrasado. **Batidas só custam cauda** | 8 | 1:15 | 0 |
+| 2 | Cozinha | Piso engordurado (curvas lentas), bocas de fogão que acendem a cada 5 s. **Daqui em diante, batidas são fatais** | 10 | 1:25 | 1 |
+| 3 | Quintal | Irrigadores que deixam todos lentos, roseiras, **o cachorro** | 12 | 1:35 | 3 |
+| 4 | A Rua | **Trânsito**: duas faixas, carros a 190 px/s | 12 | 1:40 | 5 |
+| 5 | Feira | **Seis pedestres** andando pelos corredores; dono e cachorro | 14 | 1:50 | 8 |
+| 6 | O Esgoto (secreta) | **Escuridão** (luz só em volta da cabeça), canais de água, bueiros abertos, **o agente** | 14 | 1:55 | 12 |
+
+Tudo isso fica em `Core/Stages/StageCatalog.cs`: o mapa como texto e as regras como
+`EscapeRules.Default with { ... }`. O jogo rápido usa as mesmas definições e muda as regras
+com `QuickPlaySettings.ToRules`, então uma fase nova aparece no jogo rápido automaticamente.
+
+### Regras de justiça
+
+Algumas decisões não são sobre dificuldade, e sim sobre justiça:
+
+- **A comida nunca aparece num canto apertado.** Uma célula só é usada quando as oito vizinhas
+  estão livres: comida encostada na parede exigiria uma curva que a cobra não consegue fazer.
+- **Comida nova nunca aparece debaixo do nariz da cobra** (a menos de 110 px da cabeça), nem
+  sobre o corpo, nem ao lado de um perseguidor.
+- **A cobra começa virada para a direita, com espaço à frente**, e a contagem dá três
+  segundos para ler a fase. Os perseguidores esperam mais 2 a 3 segundos antes de notar a
+  cobra.
+- **Os perigos avisam antes:** a boca de fogão pisca antes de acender.
+- **Os itens especiais avisam antes de sumir:** eles piscam nos últimos dois segundos.
+
+## Estrelas
+
+Cada fase dá até três estrelas por fuga (`EscapeResult`):
+
+| Estrela | Condição |
+|---|---|
+| Fuga | Sair |
+| Rápida | Sair dentro do tempo-alvo |
+| Gulosa | Sair com 3 comidas além da meta (`BonusFoodForStar`) |
+
+A estrela gulosa é a interessante: quando a saída abre, o dono passa a vigiá-la. Ficar para
+comer mais é um risco de verdade, e o HUD mostra as caixas de bônus em outra cor.
+
+`StoryProgress` guarda as **melhores** estrelas de cada fase, então jogar de novo nunca faz
+perder estrelas. As fases abrem quando o **total** atinge a exigência, o que deixa quem está
+travado numa fase voltar e caprichar numa anterior. A fase secreta pede 12 das 15 estrelas
+das cinco primeiras fases.
+
+## A história como dados
+
+A história é um conjunto de chaves de tradução: `intro.{Stage}` (a página antes da fase,
+mostrada letra por letra na primeira vez), `stage.{Stage}.help` (o que há de novo e como
+lidar), `outro.{Stage}` (uma frase depois da fuga) e as frases de captura
+(`result.caught.{Chaser}`) ou de batida (`result.crash.{Cause}`). Os testes listam todas as
+chaves montadas a partir de enums, então uma fase ou um perseguidor novo não sai sem os seus
+textos.
+
+## Pontos e moedas
+
+`Scoring.ScoreOf` conta:
+
+| O quê | Pontos |
+|---|---|
+| Cada comida até a meta | 10 |
+| Cada comida além da meta | 15 |
+| Cada item especial | 5 |
+| Fugir | 100 |
+| Cada segundo abaixo do tempo-alvo (só fugas) | 2 |
+| Cada segmento do corpo no fim (só fugas) | 2 |
+
+Exemplo: meta 10, 13 comidas, 2 especiais, fora em 50 s com tempo-alvo de 80 s, 31 segmentos
+de comprimento: `10x10 + 3x15 + 2x5 + 100 + 30x2 + 31x2 = 377` pontos e três estrelas.
+
+As moedas (`Coins.ForEscape`) são mais simples, porque pagam por jogar, não pela perfeição:
+**4 por comida + 25 por fugir + 10 por estrela** daquela fuga. Até uma fuga fracassada paga a
+comida que foi comida, então quem está travado continua avançando rumo ao próximo visual. O
+mesmo exemplo paga `13x4 + 25 + 3x10 = 107` moedas.
+
+## A loja
+
+A loja vende só visuais: 9 peles, 6 estampas, 7 chapéus, 6 estilos de olhos e 5 rastros, com
+um item grátis por prateleira. Eles nunca mudam as regras, então comprar não deixa uma fase
+mais fácil, e os números de equilíbrio continuam valendo.
+
+O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 45 moedas
+por fuga considerando as seis fases (mais nas fases iniciais que ele repete atrás de
+estrelas, menos nas difíceis). Uma fuga, com os menus, leva cerca de um minuto, então a loja
+inteira leva umas **duas horas** de jogo.
+`ShopTests.The_whole_shop_takes_about_two_hours_of_play` falha se uma mudança de preço
+estragar esse ritmo.
+
+A carteira fica salva em `shop.json`, separada de `story.json`: apagar a história nunca tira
+o que o jogador comprou.
+
+## Equilíbrio por simulação
+
+Como uma fuga é C# puro, `Core/Simulation/BalanceSimulator.cs` joga fugas inteiras com uma
+cobra do computador (`SnakeBot`) tão rápido quanto a CPU permite. O bot planeja uma rota até
+a comida mais próxima com uma busca em largura, evitando o corpo, os perseguidores, os carros
+e os pedestres, e a cada quadro "tateia" adiante algumas curvas possíveis, com o mesmo limite
+de curva do jogador. Três perfis representam jogadores diferentes:
+
+| Perfil | Reação | Olha adiante | Erro de direção | Gula |
+|---|---|---|---|---|
+| Fraco | 0,30 s | 40 px | ±0,30 rad | Sai na hora |
+| Médio | 0,15 s | 50 px | ±0,12 rad | Sai na hora |
+| Forte | 0,07 s | 50 a 75 px | ±0,04 rad | Come 1 comida a mais |
+
+Metas: a primeira fase quase sempre vencível, até para o bot fraco; cada fase mais difícil
+que a anterior; a última ainda difícil para o bot forte, porque pessoas aprendem as fases e
+bots não.
+
+Resultados com **200 fugas por fase e perfil** (taxa de fuga, média de estrelas):
+
+| Fase | Fraco | Médio | Forte |
+|---|---|---|---|
+| Sala de Estar | 81% (1,60) | 94% (1,88) | 92% (1,85) |
+| Cozinha | 47% (0,94) | 60% (1,21) | 65% (1,30) |
+| Quintal | 18% (0,36) | 41% (0,82) | 55% (1,09) |
+| A Rua | 1% (0,02) | 17% (0,33) | 37% (0,70) |
+| Feira | 7% (0,13) | 20% (0,41) | 35% (0,71) |
+| O Esgoto | 3% (0,05) | 7% (0,14) | 23% (0,46) |
+
+O que a simulação mudou durante o desenvolvimento:
+
+- O primeiro bot jogava **pior** olhando mais longe: perto das paredes toda curva parecia
+  insegura e ele escolhia a "menos ruim" às cegas. Separar perigos duros (paredes, corpo,
+  carros) de perigos leves (onde um perseguidor pode estar logo) resolveu.
+- Comida nos cantos causava muitas batidas na parede; a regra das oito vizinhas livres acabou
+  com elas.
+- A rua tinha quatro faixas e as pontas das faixas abertas até a borda da tela: quase nenhum
+  bot fugia, e alguns batiam na borda invisível. Duas faixas e pontas fechadas com parede
+  resolveram as duas coisas.
+- No esgoto, a água só deixava a cobra lenta. Deixar todos lentos na água é mais justo e
+  tornou a fase difícil em vez de impossível.
+
+A escuridão do esgoto não é simulada (o bot enxerga tudo), então, para as pessoas, essa fase
+é mais difícil do que a tabela diz, como uma fase secreta deve ser.
+
+`BalanceTests` repete uma versão rápida (30 fugas) a cada `dotnet test`: a primeira fase
+precisa continuar fácil para o bot fraco, o bot forte precisa vencer o fraco nas fases
+seguintes, e a fase secreta precisa continuar difícil, mas possível.
+
+## Modo debug
+
+Nos builds de Debug (o padrão do `dotnet run`), durante uma fuga:
+
+- **F9** foge na hora, contando a meta de comida como cumprida;
+- **F10** é pega na hora.
+
+Os dois passam pelo fim normal de uma fuga, então estrelas, moedas e desbloqueios são
+registrados como sempre. É o jeito mais rápido de ver todas as fases, inclusive a secreta. Os
+builds de Release não incluem essas teclas.
+
+Anterior: [3. Receitas](../03-how-to/README.pt-BR.md) · Próximo: [5. Áudio](../05-audio/README.pt-BR.md)

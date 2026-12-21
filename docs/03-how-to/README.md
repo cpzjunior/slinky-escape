@@ -1,0 +1,240 @@
+| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
+|---|---|---|
+
+# 3. How-to recipes
+
+Step-by-step guides for the most common changes, with the files each one touches. Code
+comments stay in English, like the rest of the project.
+
+## Add a screen (scene)
+
+1. Create `Scenes/MyScene.cs`, deriving from `Scene`.
+2. Build a `Menu` in the constructor and receive the scene to return to.
+3. Implement `Update` (calling `_menu.Update(Input, Services.Audio)`) and `Draw`.
+4. Open it from another scene: `Services.Scenes.Switch(new MyScene(Services, this));`
+
+```csharp
+/// <summary>Example screen with a single button.</summary>
+public sealed class MyScene : Scene
+{
+    private readonly Menu _menu;
+
+    /// <summary>Builds the menu.</summary>
+    public MyScene(GameServices services, IScene back)
+        : base(services)
+    {
+        _menu = new Menu { OnBack = () => Services.Scenes.Switch(back) }
+            .Add(new ButtonItem(() => Text.Get("options.back"), () => Services.Scenes.Switch(back)));
+    }
+
+    /// <inheritdoc />
+    public override void Update(float deltaSeconds) => _menu.Update(Input, Services.Audio);
+
+    /// <inheritdoc />
+    public override void Draw(Renderer renderer) => _menu.Draw(renderer);
+}
+```
+
+The switch happens at the start of the next update (`SceneManager`), so a scene can ask for
+a switch in the middle of its own `Update` safely.
+
+## Add a translated text
+
+All texts live in **one** place: the table in `scripts/generate-texts.cs`, with the five
+languages side by side.
+
+1. Add a line: `("my.key", "English", "Português", "Español", "Italiano", "Deutsch"),`.
+2. Run `dotnet run scripts/generate-texts.cs` from the repository root. It rewrites
+   `src/SlinkyEscape/Content/Lang/*.json`.
+3. Use it: `Text.Get("my.key")`, or `Text.Format("my.key", value)` for `{0}` placeholders.
+4. Run `dotnet test`. It fails if a language misses a key, if placeholders differ between
+   languages, if a key built from game data is missing (for example `stage.{Stage}` for a new
+   stage) or if a text uses a character the fonts cannot draw (only Latin-1 is included).
+
+Keep texts short: menu rows have a fixed width. Long texts (story, help lines) are drawn
+with `Renderer.DrawWrapped`, which breaks them into lines.
+
+## Add a language
+
+1. Add a column to the table in `scripts/generate-texts.cs` and its code to `codes`.
+2. Register it in `Localization/LanguageCatalog.cs` (`All` and, optionally, `FromCulture`).
+3. If the language needs characters beyond Latin-1, add a `CharacterRegion` to the
+   `.spritefont` files in `Content/Fonts/` and use a font that contains them.
+
+## Add an option
+
+1. Add the property to `Settings/GameSettings.cs` and clamp it in `Sanitize`.
+2. Add a method to `Scenes/GameServices.cs` that changes, applies and saves it.
+3. Add a row to `Scenes/OptionsScene.cs` (`ChoiceItem`, `SliderItem` or `ButtonItem`).
+4. Add the label to the text table and regenerate.
+
+## Add a stage
+
+A stage is data in `Core/Stages/StageCatalog.cs`:
+
+1. Add a value to `StageId`, in story order.
+2. Add a `StageDefinition`: 16 strings of 32 characters (the map), the rules (`EscapeRules`
+   changed with `with`) and the stars needed to open it.
+3. Add the texts: `stage.{Id}`, `stage.{Id}.description`, `stage.{Id}.help`, `intro.{Id}`,
+   `outro.{Id}`.
+4. Give it colors in `Rendering/StagePalettes.cs`.
+5. Run the tests and the balance simulation (below).
+
+The map legend:
+
+| Character | Tile | Notes |
+|---|---|---|
+| `#` | Wall | Blocks everyone. The whole border must be walls or exit |
+| `T` | Furniture | Blocks everyone; drawn as furniture, trees or stalls depending on the stage |
+| `A` | Aquarium | Blocks everyone |
+| `.` | Floor | |
+| `~` | Slippery | The snake turns slower (`SlipperyTurnFactor`) |
+| `^` | Hazard | Burner, rose bush or open drain; blinks on and off with `HazardPeriodSeconds` |
+| `w` | Sprinkler / water | Slows everyone while wet (`SprinklerPeriodSeconds`) |
+| `=` | Road | Every row with road is a traffic lane; lanes alternate direction |
+| `E` | Exit | On the border; closed until the hunger meter is full |
+| `S` | Snake start | On floor; the snake starts facing right, so leave room ahead |
+| `O`, `D`, `C` | Owner, dog, catcher | On floor |
+| `p` | Pedestrian | Walks back and forth along its row |
+
+`StageTests` checks every map: size, closed border, exit on the border, everything reachable
+from the start, room ahead of the snake. A typo is a failing test, not a strange level.
+
+```text
+################################
+#AAA........#..................#
+#AAA........#..................#
+#..S........#.......TTTT.......#
+#...........#.......TTTT.......#
+#..........................T...#
+#.....TT...................T...#
+#.....TT.......................E
+#..............................E
+#.........TTT..................#
+#.........TTT.........###......#
+#.....................#........#
+#.......T.............#....TT..#
+#.......T.....O.......#....TT..#
+#..............................#
+################################
+```
+
+*The living room: the aquarium (`A`) top left, the snake (`S`) next to it, the owner (`O`)
+at the bottom and the door (`E`) on the right.*
+
+## Add a chaser
+
+1. Add a value to `ChaserKind` in `Core/Chasers/ChaserProfile.cs`.
+2. Add its profile to `ChaserCatalog`: speed, radius, reach, reaction time, lookahead, rest
+   rhythm and whether it guards the exit. A new personality is a new line, not a new `if`.
+3. Give it a map character: a value in `Spawn` and a case in `StageMap.Parse` and
+   `ChaserCatalog.FromSpawn`.
+4. Draw it in `ArenaArt.DrawChasers` and add `escape.woke.{Kind}` and `result.caught.{Kind}`.
+
+## Add a special item
+
+1. Add a value to `SpecialKind` (`Core/Pickups.cs`).
+2. Apply its effect in `EscapeRun.ApplySpecial`; for a timed effect, add a timer like
+   `_pepper` and tick it in `UpdateTimers`.
+3. Draw it in `ArenaArt.DrawSpecial` and add `special.{Kind}` and `special.{Kind}.eaten`.
+4. Cover it with a test in `EscapeTests` (see `The_pepper_makes_the_snake_faster_for_a_while`).
+
+## Add a cosmetic
+
+1. Add a value to the enum in `Core/Shop/Cosmetics.cs` (for example `Hat.Wizard`).
+2. Give it a price in `ShopCatalog`. The test `The_whole_shop_takes_about_two_hours_of_play`
+   watches the total.
+3. Draw it in `Rendering/SnakeArt.cs`.
+4. Add `item.{Category}.{Name}` to the text table.
+
+## Tune the difficulty
+
+Do not tune by feeling alone. Because an escape is plain C#, `BalanceSimulator` plays
+hundreds of escapes with three computer snakes (`BotProfile.Weak`, `Medium`, `Strong`) in a
+few seconds:
+
+```csharp
+var report = BalanceSimulator.Measure(StageCatalog.Get(StageId.Kitchen), BotProfile.Medium, runs: 200);
+Console.WriteLine($"{report.EscapeRate:P0} escaped, {report.Caught} caught, {report.Crashed} crashed");
+```
+
+The quickest way to run it is a test, or a small console project that references the game
+project. The knobs, from gentle to strong:
+
+- `ChaserAimError` and `ChaserSpeedFactor` in the stage rules;
+- `FoodGoal` and `ParSeconds` (longer escapes are riskier);
+- the map itself: wider corridors are easier;
+- the chaser profiles in `ChaserCatalog` (they affect every stage).
+
+The current numbers and the targets are in
+[chapter 4](../04-stages-and-shop/README.md#balance-by-simulation). `BalanceTests` guards the
+shape of the curve with quick 30-escape runs.
+
+## Add a sound effect
+
+1. Add a value to `SoundCue` in `Audio/AudioService.cs`.
+2. Synthesize it in the `AudioService` constructor with `ToneGenerator.Generate`.
+3. Play it where it makes sense, usually in an event handler of `EscapeScene`:
+   `Services.Audio.Play(SoundCue.MyCue);`
+
+## Change the music
+
+`Audio/Music/MenuTheme.cs` is the score: chords, melody, bass and drums as lists of notes.
+Change the notes, run the game and listen. `MusicTests` protect the comfort rules (nothing
+above G5, melody on the E minor pentatonic scale, a complete 16-bar loop).
+
+## Change the icon
+
+The icon is drawn in code by `scripts/make-icon.cs`. Change the shapes and run
+`dotnet run scripts/make-icon.cs` from the repository root: it rewrites
+`src/SlinkyEscape/Icon.ico` (several sizes, for Windows) and `Icon.bmp` (the window icon).
+
+## Capture screenshots and video
+
+Both work in Debug and Release builds. Screenshots go to `Pictures/Slinky Escape/` and
+videos to `Videos/Slinky Escape/` (or the home folder, where those folders do not exist).
+
+- **F2** saves a PNG of the 1280x720 virtual screen, without the letterbox bars, whatever
+  the window size.
+- **F3** starts and stops an MP4 recording (H.264, 60 fps). A blinking red dot shows on the
+  window while recording; it is not in the video.
+
+A short message at the bottom of the window confirms that each capture was saved, or
+explains a failure (ffmpeg not found, file not saved). Like the red dot, it is drawn on the
+window only and never appears in screenshots or videos.
+
+Recording needs [ffmpeg](https://ffmpeg.org) on the `PATH` (on Windows:
+`winget install Gyan.FFmpeg`, then reopen the terminal or the IDE). Without it, F3 only shows
+a message.
+
+How it works (`Rendering/FrameCapture.cs`): after `Renderer.EndFrame`, the frame still sits
+in the renderer's `RenderTarget2D`. The screenshot calls `SaveAsPng` on it; the recorder
+copies it with `GetData` and writes the raw pixels to the standard input of an `ffmpeg`
+process, which encodes them. Things to know:
+
+- The video is silent: MonoGame does not expose the mixed audio. Use
+  [OBS Studio](https://obsproject.com) when a trailer needs sound.
+- Reading the GPU every frame costs a few milliseconds, and the game waits if ffmpeg falls
+  behind. Frames are never dropped, but a slow machine plays slower while recording.
+- Closing the game stops the recording and still leaves a playable file. Stopping the game
+  with the debugger's Stop button kills it and can leave a broken file: stop with F3 first.
+
+## Publish a release
+
+`scripts/publish.ps1` builds the packages players download. It runs on PowerShell 7
+(Windows, Linux or macOS):
+
+1. Change the version in **two** places: `<Version>` in `SlinkyEscape.csproj` and
+   `GameInfo.Version` (shown on the menu). The script stops if they disagree.
+2. Run `./scripts/publish.ps1` from the repository root. It runs the tests, publishes a
+   self-contained Release build per system (players do not need .NET) and zips each one
+   into `artifacts/release/<version>/`, printing the SHA-256 of each zip.
+3. Create the `<version>` tag (for example `1.0.0`) on GitHub and attach the zips to the
+   release. Keep the release notes short.
+
+Default systems are `win-x64` and `linux-x64`; choose others with
+`-Runtimes win-x64, linux-x64, osx-arm64`. Release builds do not include the debug keys
+(F9/F10). Zips made on Windows lose the Unix execute bit, so Linux players run
+`chmod +x SlinkyEscape` once.
+
+Previous: [2. Movement and the chase](../02-movement-and-chase/README.md) · Next: [4. Stages, stars and the shop](../04-stages-and-shop/README.md)
