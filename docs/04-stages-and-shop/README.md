@@ -25,6 +25,13 @@ All of it lives in `Core/Stages/StageCatalog.cs`: the map as text and the rules 
 rules with `QuickPlaySettings.ToRules`, so a new stage is available in quick play
 automatically.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080721.png" alt="Story screen"><br><sub>Story screen</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-080532.png" alt="Quick play"><br><sub>Quick play</sub></td>
+</tr>
+</table>
+
 ### Fairness rules
 
 Some decisions are not about difficulty but about fairness:
@@ -66,6 +73,12 @@ it), `outro.{Stage}` (one line after escaping) and the lines for being caught
 (`result.caught.{Chaser}`) or crashing (`result.crash.{Cause}`). The tests list every key
 built from an enum, so a new stage or chaser cannot ship without its texts.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080801.png" alt="Stage introduction"><br><sub>Stage introduction</sub></td>
+</tr>
+</table>
+
 ## Points and coins
 
 `Scoring.ScoreOf` counts:
@@ -101,6 +114,12 @@ a price change breaks that pacing.
 
 The wallet is saved in `shop.json`, apart from `story.json`: resetting the story never takes
 back what the player bought.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Shop"><br><sub>Shop</sub></td>
+</tr>
+</table>
 
 ## Balance by simulation
 

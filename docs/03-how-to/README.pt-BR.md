@@ -156,6 +156,12 @@ embaixo e a porta (`E`) à direita.*
 3. Desenhe-o em `Rendering/SnakeArt.cs`.
 4. Adicione `item.{Category}.{Name}` à tabela de textos.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Loja"><br><sub>Loja</sub></td>
+</tr>
+</table>
+
 ## Ajustar a dificuldade
 
 Não ajuste só no feeling. Como uma fuga é C# puro, `BalanceSimulator` joga centenas de fugas
@@ -229,6 +235,15 @@ os codifica. Bom saber:
   trás. Nenhum quadro é perdido, mas uma máquina lenta roda mais devagar durante a gravação.
 - Fechar o jogo encerra a gravação e ainda deixa um arquivo que toca. Parar o jogo com o botão
   Stop do depurador mata o processo e pode deixar um arquivo quebrado: pare com F3 antes.
+
+> **Nota:** os vídeos não têm som. O MonoGame não expõe a mixagem de áudio, então o gravador do jogo (F3) captura só a imagem.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080514.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
+<td align="center"><a href="../media/videos/video-20261222-081243.mp4"><img src="../media/images/screenshot-20261222-080804.png" alt="História: a sala"></a><br><sub>▶ História: a sala</sub></td>
+</tr>
+</table>
 
 ## Publicar uma versão
 

@@ -24,6 +24,13 @@ Tudo isso fica em `Core/Stages/StageCatalog.cs`: o mapa como texto e as regras c
 `EscapeRules.Default with { ... }`. O jogo rápido usa as mesmas definições e muda as regras
 com `QuickPlaySettings.ToRules`, então uma fase nova aparece no jogo rápido automaticamente.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080721.png" alt="Tela da história"><br><sub>Tela da história</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-080532.png" alt="Jogo rápido"><br><sub>Jogo rápido</sub></td>
+</tr>
+</table>
+
 ### Regras de justiça
 
 Algumas decisões não são sobre dificuldade, e sim sobre justiça:
@@ -67,6 +74,12 @@ lidar), `outro.{Stage}` (uma frase depois da fuga) e as frases de captura
 chaves montadas a partir de enums, então uma fase ou um perseguidor novo não sai sem os seus
 textos.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080801.png" alt="Introdução da fase"><br><sub>Introdução da fase</sub></td>
+</tr>
+</table>
+
 ## Pontos e moedas
 
 `Scoring.ScoreOf` conta:
@@ -103,6 +116,12 @@ estragar esse ritmo.
 
 A carteira fica salva em `shop.json`, separada de `story.json`: apagar a história nunca tira
 o que o jogador comprou.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Loja"><br><sub>Loja</sub></td>
+</tr>
+</table>
 
 ## Equilíbrio por simulação
 

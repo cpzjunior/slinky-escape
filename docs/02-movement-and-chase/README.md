@@ -116,10 +116,22 @@ through the snake between two checks. No sub-steps are needed.
 
 The **shield** turns any crash into a harmless stop, without losing anything, for 5 s.
 
+<table>
+<tr>
+<td align="center"><a href="../media/videos/video-20261222-081347.mp4"><img src="../media/images/screenshot-20261222-080845.png" alt="Story: the kitchen, ending in a crash"></a><br><sub>▶ Story: the kitchen, ending in a crash</sub></td>
+</tr>
+</table>
+
 ### Greasy floor
 
 On a slippery tile the snake **cannot turn**: queued turns wait until it slides off. It is
 easy to see and to plan for, and it fits a kitchen floor.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080845.png" alt="Kitchen: greasy tiles (light blue) and burners"><br><sub>Kitchen: greasy tiles (light blue) and burners</sub></td>
+</tr>
+</table>
 
 ## The chasers
 
@@ -166,6 +178,12 @@ half the snake's speed. In the market: `160 x 0.62 x 1.0` ≈ 99 px/s.
 When the exit opens and the snake is more than 200 px away, the owner aims at a point 35% of
 the way from the exit to the snake: it stands **between** them. The snake has to bait it
 away or go around, which is the climax of every stage.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080650.png" alt="Exit open: the owner stands nearby"><br><sub>Exit open: the owner stands nearby</sub></td>
+</tr>
+</table>
 
 ### Fair is fair
 

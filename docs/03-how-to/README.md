@@ -148,6 +148,12 @@ at the bottom and the door (`E`) on the right.*
 3. Draw it in `Rendering/SnakeArt.cs`.
 4. Add `item.{Category}.{Name}` to the text table.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Shop"><br><sub>Shop</sub></td>
+</tr>
+</table>
+
 ## Tune the difficulty
 
 Do not tune by feeling alone. Because an escape is plain C#, `BalanceSimulator` plays
@@ -219,6 +225,15 @@ process, which encodes them. Things to know:
   behind. Frames are never dropped, but a slow machine plays slower while recording.
 - Closing the game stops the recording and still leaves a playable file. Stopping the game
   with the debugger's Stop button kills it and can leave a broken file: stop with F3 first.
+
+> **Note:** the videos have no sound. MonoGame does not expose the mixed audio output, so the game's recorder (F3) captures only the picture.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080514.png" alt="Main menu"><br><sub>Main menu</sub></td>
+<td align="center"><a href="../media/videos/video-20261222-081243.mp4"><img src="../media/images/screenshot-20261222-080804.png" alt="Story: the living room"></a><br><sub>▶ Story: the living room</sub></td>
+</tr>
+</table>
 
 ## Publish a release
 

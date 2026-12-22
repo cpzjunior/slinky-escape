@@ -40,6 +40,36 @@ por que ele foi construído assim.
 - **Nenhum arquivo de mídia:** a arte é feita de formas simples, e os efeitos e a música do
   menu são sintetizados no código.
 
+## Screenshots
+
+> As capturas mostram o jogo em inglês; troque o idioma em **Opções**.
+
+<table>
+<tr>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080514.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080650.png" alt="Saída aberta: o dono está por perto"><br><sub>Saída aberta: o dono está por perto</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080721.png" alt="Tela da história"><br><sub>Tela da história</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080519.png" alt="Loja"><br><sub>Loja</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080532.png" alt="Jogo rápido"><br><sub>Jogo rápido</sub></td>
+</tr>
+</table>
+
+## Vídeos
+
+> **Nota:** os vídeos não têm som. O MonoGame não expõe a mixagem de áudio, então o gravador do jogo (F3) captura só a imagem.
+
+Clique numa imagem para abrir o vídeo.
+
+<table>
+<tr>
+<td align="center"><a href="docs/media/videos/video-20261222-081243.mp4"><img src="docs/media/images/screenshot-20261222-080804.png" alt="História: a sala"></a><br><sub>▶ História: a sala</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-081347.mp4"><img src="docs/media/images/screenshot-20261222-080845.png" alt="História: a cozinha, terminando em batida"></a><br><sub>▶ História: a cozinha, terminando em batida</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-081114.mp4"><img src="docs/media/images/screenshot-20261222-080546.png" alt="Jogo rápido: fuga da sala"></a><br><sub>▶ Jogo rápido: fuga da sala</sub></td>
+</tr>
+</table>
+
 ## Requisitos
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)

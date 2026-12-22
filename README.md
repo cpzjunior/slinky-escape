@@ -39,6 +39,34 @@ why it is built this way.
 - **No asset files:** art is primitive shapes, and effects and menu music are synthesized in
   code.
 
+## Screenshots
+
+<table>
+<tr>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080514.png" alt="Main menu"><br><sub>Main menu</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080650.png" alt="Exit open: the owner stands nearby"><br><sub>Exit open: the owner stands nearby</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080721.png" alt="Story screen"><br><sub>Story screen</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080519.png" alt="Shop"><br><sub>Shop</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-080532.png" alt="Quick play"><br><sub>Quick play</sub></td>
+</tr>
+</table>
+
+## Videos
+
+> **Note:** the videos have no sound. MonoGame does not expose the mixed audio output, so the game's recorder (F3) captures only the picture.
+
+Click an image to open the video.
+
+<table>
+<tr>
+<td align="center"><a href="docs/media/videos/video-20261222-081243.mp4"><img src="docs/media/images/screenshot-20261222-080804.png" alt="Story: the living room"></a><br><sub>▶ Story: the living room</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-081347.mp4"><img src="docs/media/images/screenshot-20261222-080845.png" alt="Story: the kitchen, ending in a crash"></a><br><sub>▶ Story: the kitchen, ending in a crash</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-081114.mp4"><img src="docs/media/images/screenshot-20261222-080546.png" alt="Quick play: escaping the living room"></a><br><sub>▶ Quick play: escaping the living room</sub></td>
+</tr>
+</table>
+
 ## Requirements
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)

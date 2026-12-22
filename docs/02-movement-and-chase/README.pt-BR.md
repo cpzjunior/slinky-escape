@@ -119,10 +119,22 @@ então não atravessam a cobra entre duas verificações. Não precisa de sub-pa
 
 O **escudo** transforma qualquer batida numa parada inofensiva, sem perder nada, por 5 s.
 
+<table>
+<tr>
+<td align="center"><a href="../media/videos/video-20261222-081347.mp4"><img src="../media/images/screenshot-20261222-080845.png" alt="História: a cozinha, terminando em batida"></a><br><sub>▶ História: a cozinha, terminando em batida</sub></td>
+</tr>
+</table>
+
 ### Piso engordurado
 
 Num piso escorregadio a cobra **não consegue virar**: as viradas da fila esperam até ela sair
 deslizando. É fácil de ver e de planejar, e combina com o chão de uma cozinha.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080845.png" alt="Cozinha: piso engordurado (azul-claro) e bocas de fogão"><br><sub>Cozinha: piso engordurado (azul-claro) e bocas de fogão</sub></td>
+</tr>
+</table>
 
 ## Os perseguidores
 
@@ -171,6 +183,12 @@ velocidade da cobra. Na feira: `160 x 0,62 x 1,0` ≈ 99 px/s.
 Quando a saída abre e a cobra está a mais de 200 px, o dono mira num ponto a 35% do caminho
 entre a saída e a cobra: ele fica **entre** as duas. A cobra precisa atraí-lo para longe ou
 contorná-lo, e esse é o clímax de toda fase.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-080650.png" alt="Saída aberta: o dono está por perto"><br><sub>Saída aberta: o dono está por perto</sub></td>
+</tr>
+</table>
 
 ### O justo é justo
 
