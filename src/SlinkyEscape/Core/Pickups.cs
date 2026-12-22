@@ -8,11 +8,11 @@ public enum SpecialKind
     /// <summary>Hot pepper: the snake goes much faster for a few seconds.</summary>
     Pepper,
 
-    /// <summary>Ice cube: the snake goes slower and turns tighter, for precise moves.</summary>
+    /// <summary>Ice cube: every chaser freezes for a few seconds.</summary>
     Ice,
 
-    /// <summary>Diet pill: the snake loses some tail at once (the food eaten is kept).</summary>
-    Pill,
+    /// <summary>Shield: for a few seconds crashes do nothing and nobody can cut the tail.</summary>
+    Shield,
 
     /// <summary>Squeaky toy bell: every chaser runs to where it rang.</summary>
     Bell,

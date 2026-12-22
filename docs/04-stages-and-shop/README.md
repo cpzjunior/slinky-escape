@@ -14,7 +14,7 @@ easy on purpose: a player who has never played should escape on the first try.
 | # | Stage | New idea | Food | Par | Stars to open |
 |---|---|---|---|---|---|
 | 1 | Living Room | Only the owner, slow and late. **Crashes only cost tail** | 8 | 1:15 | 0 |
-| 2 | Kitchen | Greasy tiles (slow turns), burners that switch on every 5 s. **Crashes are fatal from here on** | 10 | 1:25 | 1 |
+| 2 | Kitchen | Greasy tiles (no turning on them), burners that switch on every 5 s. **Crashes are fatal from here on** | 10 | 1:25 | 1 |
 | 3 | Backyard | Sprinklers that slow everyone, rose bushes, **the dog** | 12 | 1:35 | 3 |
 | 4 | The Street | **Traffic**: two lanes, cars at 190 px/s | 12 | 1:40 | 5 |
 | 5 | Street Market | **Six pedestrians** walking the aisles; owner and dog | 14 | 1:50 | 8 |
@@ -30,13 +30,15 @@ automatically.
 Some decisions are not about difficulty but about fairness:
 
 - **Food never appears in a tight corner.** A cell is used only when its eight neighbors are
-  open: food against a wall would demand a turn the snake cannot make.
+  open: food against a wall would lead the snake into a dead end.
 - **New food never appears under the snake's nose** (less than 110 px from the head), nor on
   its body, nor next to a chaser.
 - **The snake starts facing right with room ahead**, and the countdown gives three seconds to
   read the room. Chasers wait 2 to 3 more seconds before they notice the snake.
 - **Hazards warn first:** a burner flickers before it switches on.
 - **Special items warn before vanishing:** they blink during their last two seconds.
+- **Special items explain themselves:** the stage intro shows all four with one line each, and
+  eating one shows what it does in a banner.
 
 ## Stars
 
@@ -91,7 +93,7 @@ The shop sells cosmetics only: 9 skins, 6 patterns, 7 hats, 6 eye styles and 5 t
 free item per shelf. They never change the rules, so buying cannot make a stage easier, and
 the balance numbers stay valid.
 
-The whole catalog costs **5,670 coins**. In the simulation an average player earns about 45
+The whole catalog costs **5,670 coins**. In the simulation an average player earns about 55
 coins per escape across the six stages (more on the early stages they replay for stars, less
 on the hard ones). An escape, with its menus, takes about a minute, so the whole shop takes
 about **two hours** of play. `ShopTests.The_whole_shop_takes_about_two_hours_of_play` fails if
@@ -103,16 +105,18 @@ back what the player bought.
 ## Balance by simulation
 
 Because an escape is plain C#, `Core/Simulation/BalanceSimulator.cs` plays whole escapes
-with a computer snake (`SnakeBot`) as fast as the CPU allows. The bot plans a route to the
-closest food with a breadth-first search, avoiding the body, the chasers, the cars and the
-pedestrians, and every frame it "feels" ahead along a few possible turns, with the same turn
-limit as the player. Three profiles stand in for different players:
+with a computer snake (`SnakeBot`) as fast as the CPU allows. On every new square the bot
+plans a route to the closest food with a breadth-first search over the movement grid,
+avoiding the chasers, the cars, the pedestrians and the body squares the tail will not have
+left in time, and takes its first step. If that step is not safe right now, it takes the safe
+neighbor with the most free room behind it, so it does not coil itself into a dead end. It
+plays with the same rules as the player. Three profiles stand in for different players:
 
-| Profile | Reaction | Looks ahead | Steering error | Greed |
+| Profile | Wrong turns | Distance from chasers | Distance from cars | Greed |
 |---|---|---|---|---|
-| Weak | 0.30 s | 40 px | ±0.30 rad | Leaves at once |
-| Medium | 0.15 s | 50 px | ±0.12 rad | Leaves at once |
-| Strong | 0.07 s | 50 to 75 px | ±0.04 rad | Eats 1 extra food |
+| Weak | 6% of squares | Catch distance | +20 px | Leaves at once |
+| Medium | 2% of squares | +15 px | +60 px | Leaves at once |
+| Strong | Never | +30 px | +100 px | Eats 1 extra food |
 
 Targets: the first stage almost always escapable, even for the weak bot; each stage harder
 than the previous one; the last one still hard for the strong bot, because people learn the
@@ -122,12 +126,17 @@ Results with **200 escapes per stage and profile** (escape rate, average stars):
 
 | Stage | Weak | Medium | Strong |
 |---|---|---|---|
-| Living Room | 81% (1.60) | 94% (1.88) | 92% (1.85) |
-| Kitchen | 47% (0.94) | 60% (1.21) | 65% (1.30) |
-| Backyard | 18% (0.36) | 41% (0.82) | 55% (1.09) |
-| The Street | 1% (0.02) | 17% (0.33) | 37% (0.70) |
-| Street Market | 7% (0.13) | 20% (0.41) | 35% (0.71) |
-| The Sewers | 3% (0.05) | 7% (0.14) | 23% (0.46) |
+| Living Room | 81% (1.63) | 98% (1.96) | 93% (1.85) |
+| Kitchen | 24% (0.48) | 34% (0.69) | 41% (0.81) |
+| Backyard | 33% (0.63) | 63% (1.24) | 80% (1.58) |
+| The Street | 35% (0.69) | 67% (1.33) | 76% (1.41) |
+| Street Market | 6% (0.10) | 26% (0.48) | 55% (0.97) |
+| The Sewers | 7% (0.15) | 33% (0.64) | 55% (1.00) |
+
+The stage numbers were tuned while the snake still moved freely and turned at a limited
+rate. With classic grid movement the same numbers give this curve: the kitchen became the
+hardest of the early stages (on greasy tiles the snake cannot turn at all), and the backyard
+and the street became easier.
 
 What the simulation changed during development:
 
@@ -140,6 +149,9 @@ What the simulation changed during development:
   both.
 - In the sewer, water slowed only the snake. Slowing everyone on water is fairer and made the
   stage hard instead of hopeless.
+- Playtesting showed that free movement with a turn limit felt unresponsive on the keyboard
+  (two keys at once could even send the snake the "wrong" way while it finished a wide turn).
+  The game switched to classic grid movement with instant turns and a turn queue.
 
 The darkness of the sewer is not simulated (the bot sees everything), so for people that
 stage is harder than the table says, as a secret stage should be.

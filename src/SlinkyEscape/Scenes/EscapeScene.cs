@@ -37,6 +37,7 @@ public sealed class EscapeScene : Scene
     private readonly Menu _pauseMenu;
     private readonly EscapeEffects _effects = new();
     private readonly List<IDisposable> _subscriptions = new();
+    private readonly List<System.Numerics.Vector2> _sliding = new();
     private readonly List<Vector2> _segmentBuffer = new();
 
     private ISnakeController _controller = null!;
@@ -198,20 +199,35 @@ public sealed class EscapeScene : Scene
     {
         var snake = _run.Snake;
 
-        // Blinks while protected after a bump.
-        var opacity = _run.InvulnerableSecondsLeft > 0f && _time * 12f % 2f < 1f ? 0.35f : 1f;
-        var segments = SnakeArt.ToScreen(snake.Segments, shake, _segmentBuffer);
-        var head = ArenaLayout.ToScreen(snake.Head) + shake;
+        // Blinks while protected after a bump (and while stopped, waiting for a direction).
+        var blinking = _run.InvulnerableSecondsLeft > 0f || _run.IsStopped;
+        var opacity = blinking && _time * 12f % 2f < 1f ? 0.35f : 1f;
+
+        // The squares slide from the last step to the current one, so the snake glides.
+        snake.Interpolate(_run.StepProgress, _sliding);
+        _segmentBuffer.Clear();
+        for (var i = 1; i < _sliding.Count; i++)
+        {
+            _segmentBuffer.Add(ArenaLayout.ToScreen(_sliding[i]) + shake);
+        }
+
+        var head = ArenaLayout.ToScreen(_sliding[0]) + shake;
+        if (_run.ShieldSecondsLeft > 0f)
+        {
+            renderer.DrawRing(head, 20f + MathF.Sin(_time * 8f) * 2f, 3f, new Color(120, 200, 255) * 0.9f);
+        }
+
         if (_run.PepperSecondsLeft > 0f)
         {
             renderer.FillCircle(head, 20f, new Color(255, 120, 40) * 0.35f);
         }
-        else if (_run.IceSecondsLeft > 0f)
-        {
-            renderer.FillCircle(head, 20f, new Color(150, 220, 255) * 0.35f);
-        }
 
-        SnakeArt.Draw(renderer, head, snake.Heading, segments, Services.PlayerLook, _time, opacity);
+        SnakeArt.Draw(renderer, head, snake.Heading, _segmentBuffer, Services.PlayerLook, _time, opacity);
+        if (_run.IsStopped)
+        {
+            // A hint that the snake waits for a direction.
+            renderer.DrawTextCentered(renderer.UiFont, "?", head + new Vector2(0f, -28f), renderer.Theme.Accent, 0.8f);
+        }
     }
 
     private void DrawCenterMessages(Renderer renderer)

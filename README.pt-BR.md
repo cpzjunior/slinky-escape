@@ -15,8 +15,9 @@ por que ele foi construído assim.
 
 ## Recursos
 
-- **Movimento livre:** a cobra nunca para e faz curvas suaves, tão rápido quanto as regras
-  permitem; o corpo segue o caminho exato da cabeça.
+- **Movimento clássico de cobrinha:** a cobra anda casa a casa em quatro direções e vira na
+  hora; duas teclas apertadas juntas viram para o lado esperado, e cliques rápidos entram
+  numa fila, sem se perder.
 - **Comer para sair:** cada fase pede uma quantidade de comida. Quando o medidor de fome
   enche, a saída abre; comer mais antes de sair vale uma estrela.
 - **Perseguidores que pensam:** o dono planeja um caminho em volta dos móveis, corta a
@@ -25,8 +26,9 @@ por que ele foi construído assim.
 - **Seis fases, seis novidades:** a sala (tolerante), a cozinha (gordura e bocas de fogão), o
   quintal (irrigadores, roseiras e o cachorro), a rua (trânsito), a feira (multidão) e uma
   fase secreta no escuro.
-- **Itens especiais:** pimenta (velocidade), gelo (precisão), pílula (cauda mais curta) e um
-  sino que manda todos os perseguidores para onde ele tocou.
+- **Itens especiais:** pimenta (velocidade máxima), gelo (congela os perseguidores), escudo
+  (um tempo sem batidas nem cortes de cauda) e um sino que manda todos os perseguidores para
+  onde ele tocou.
 - **Estrelas e recordes:** fuja, bata o tempo-alvo e seja gulosa; estrelas abrem novas fases.
 - **Jogo rápido:** qualquer fase liberada, com velocidade, perseguidores, regra de batida,
   meta de comida e itens especiais à sua escolha.
@@ -57,7 +59,7 @@ O primeiro build restaura as ferramentas de conteúdo do MonoGame
 
 | | Teclado | Mouse | Controle |
 |---|---|---|---|
-| Guiar a cobra | Setas ou WASD | A cobra segue o cursor | Analógico esquerdo ou direcional |
+| Guiar a cobra | Setas ou WASD | A cobra vai na direção do cursor | Analógico esquerdo ou direcional |
 | Menus | Setas, Enter, Esc | Passar, clicar, rodinha | Direcional, A, B |
 | Pausa | Esc ou P | — | Start |
 | Tela cheia | F11 ou Alt+Enter | — | — |
@@ -67,7 +69,9 @@ O primeiro build restaura as ferramentas de conteúdo do MonoGame
 O teclado é o padrão; troque em **Opções**. Coma até o medidor de fome encher e depois
 deslize para fora pela saída. Os perseguidores pegam a cobra pela cabeça; encostar no corpo
 só corta a cauda, o que custa uma comida. Na primeira fase, bater nas coisas só custa um
-pedaço da cauda; da segunda fase em diante, paredes, perigos e o próprio corpo são fatais.
+pedaço da cauda: a cobra para e espera uma direção livre. Da segunda fase em diante, paredes,
+perigos e o próprio corpo são fatais. A introdução de cada fase explica os quatro itens
+especiais.
 
 Nos builds de Debug, **F9** foge e **F10** é pega na hora, o que ajuda a explorar as fases
 seguintes ([detalhes](docs/04-stages-and-shop/README.pt-BR.md#modo-debug)). Para começar de
@@ -78,7 +82,7 @@ novo, use **Apagar progresso da história** na tela da história (moedas e visua
 | Capítulo | O que você vai aprender |
 |---|---|
 | [1. Arquitetura](docs/01-architecture/README.pt-BR.md) | Camadas, a regra "o Core não conhece o MonoGame", padrões, sistemas de coordenadas |
-| [2. Movimento e perseguição](docs/02-movement-and-chase/README.pt-BR.md) | Laço do jogo, comandos, a cobra como rastro, raio de curva, colisões, A*, comportamento dos perseguidores |
+| [2. Movimento e perseguição](docs/02-movement-and-chase/README.pt-BR.md) | Laço do jogo, movimento em grade, leitura das teclas, colisões, A*, comportamento dos perseguidores |
 | [3. Receitas](docs/03-how-to/README.pt-BR.md) | Adicionar uma tela, um texto, um idioma, uma opção, uma fase, um perseguidor, um item, um som; capturar tela e vídeo; publicar |
 | [4. Fases, estrelas e a loja](docs/04-stages-and-shop/README.pt-BR.md) | Fases como dados, estrelas e desbloqueios, pontuação, moedas, equilíbrio por simulação |
 | [5. Áudio](docs/05-audio/README.pt-BR.md) | Como sons e música são sintetizados sem arquivos |

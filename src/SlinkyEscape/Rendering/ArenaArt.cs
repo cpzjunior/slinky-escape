@@ -175,11 +175,11 @@ public static class ArenaArt
                 renderer.FillRotatedRect(center, new Vector2(16f, 16f) * scale, 0.2f, new Color(190, 230, 250));
                 renderer.FillRotatedRect(center + new Vector2(-3f, -3f) * scale, new Vector2(5f, 5f) * scale, 0.2f, Color.White);
                 break;
-            case SpecialKind.Pill:
-                renderer.FillRotatedRect(center + new Vector2(-4f, 0f) * scale, new Vector2(9f, 9f) * scale, 0f, Color.White);
-                renderer.FillRotatedRect(center + new Vector2(4f, 0f) * scale, new Vector2(9f, 9f) * scale, 0f, new Color(240, 110, 150));
-                renderer.FillCircle(center + new Vector2(-8f, 0f) * scale, 4.5f * scale, Color.White);
-                renderer.FillCircle(center + new Vector2(8f, 0f) * scale, 4.5f * scale, new Color(240, 110, 150));
+            case SpecialKind.Shield:
+                // A bubble with a shine: the snake becomes untouchable.
+                renderer.FillCircle(center, 11f * scale, new Color(120, 200, 255) * 0.6f);
+                renderer.DrawRing(center, 11f * scale, 2.5f * scale, new Color(170, 225, 255));
+                renderer.FillCircle(center + new Vector2(-4f, -4f) * scale, 3f * scale, Color.White * 0.9f);
                 break;
             default:
                 renderer.FillCircle(center, 10f * scale, new Color(240, 200, 60));
@@ -258,6 +258,13 @@ public static class ArenaArt
             }
 
             DrawMood(renderer, center, chaser.State, time);
+            if (chaser.IsFrozen)
+            {
+                // Inside a block of ice.
+                renderer.FillRotatedRect(center, new Vector2(46f, 46f), 0f, new Color(170, 220, 255) * 0.55f);
+                renderer.DrawRing(center, 26f, 2f, Color.White * 0.8f);
+                renderer.FillRotatedRect(center + new Vector2(-12f, -12f), new Vector2(10f, 4f), -0.8f, Color.White * 0.8f);
+            }
         }
     }
 

@@ -10,14 +10,11 @@ public sealed record EscapeRules
     /// <summary>Standard rules: those of the first stage before its own changes.</summary>
     public static EscapeRules Default { get; } = new();
 
-    /// <summary>Snake speed in pixels per second.</summary>
-    public float SnakeSpeed { get; init; } = 160f;
-
     /// <summary>
-    /// Fastest turn in radians per second. Speed divided by turn rate is the radius of the
-    /// tightest circle the snake can make (160 / 4.6 ≈ 35 pixels, a bit less than a cell).
+    /// Snake speed in pixels per second. The snake moves one 20-pixel square per step, so 160
+    /// means 8 squares per second (a step every 0.125 s).
     /// </summary>
-    public float TurnRate { get; init; } = 4.6f;
+    public float SnakeSpeed { get; init; } = 160f;
 
     /// <summary>Body segments at the start.</summary>
     public int StartSegments { get; init; } = 5;
@@ -39,7 +36,8 @@ public sealed record EscapeRules
 
     /// <summary>
     /// True: hitting a wall, an obstacle or the own body ends the escape. False: the snake
-    /// bounces, loses some tail and one food, and blinks for a moment.
+    /// stops, loses some tail and one food, blinks for a moment and waits for the player to
+    /// pick a free direction.
     /// </summary>
     public bool CrashesAreFatal { get; init; } = true;
 
@@ -63,9 +61,6 @@ public sealed record EscapeRules
 
     /// <summary>Seconds a special item stays on the floor before it disappears.</summary>
     public float SpecialLifetimeSeconds { get; init; } = 9f;
-
-    /// <summary>Turn rate multiplier while the head is on a slippery tile.</summary>
-    public float SlipperyTurnFactor { get; init; } = 0.35f;
 
     /// <summary>Speed multiplier while the head is on a wet sprinkler tile.</summary>
     public float WetSpeedFactor { get; init; } = 0.6f;

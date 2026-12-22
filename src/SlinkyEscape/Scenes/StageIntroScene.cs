@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using SlinkyEscape.Core;
 using SlinkyEscape.Core.Stages;
 using SlinkyEscape.Input;
 using SlinkyEscape.Rendering;
@@ -32,7 +33,7 @@ public sealed class StageIntroScene : Scene
         _stage = stage;
         _back = back;
         _storyKey = $"intro.{stage}";
-        _menu = new Menu { Top = 560f, RowHeight = 52f, OnBack = GoBack }
+        _menu = new Menu { Top = 562f, RowHeight = 46f, OnBack = GoBack }
             .Add(new ButtonItem(() => Text.Get("intro.start"), Start))
             .Add(new ButtonItem(() => Text.Get("intro.back"), GoBack));
 
@@ -76,19 +77,35 @@ public sealed class StageIntroScene : Scene
 
         var story = Text.Get(_storyKey);
         var shown = story[..(int)Math.Clamp(_letters, 0f, story.Length)];
-        renderer.DrawWrapped(renderer.UiFont, shown, 640f, 180f, 980f, theme.Text, 0.8f);
+        renderer.DrawWrapped(renderer.UiFont, shown, 640f, 160f, 980f, theme.Text, 0.78f);
 
         if (_letters >= story.Length)
         {
             var help = Text.Get($"stage.{_stage}.help");
-            renderer.FillRect(150f, 380f, 980f, 150f, theme.Panel * 0.85f);
-            renderer.DrawWrapped(renderer.UiFont, help, 640f, 395f, 940f, theme.Accent, 0.68f);
+            renderer.FillRect(150f, 330f, 980f, 128f, theme.Panel * 0.85f);
+            renderer.DrawWrapped(renderer.UiFont, help, 640f, 342f, 940f, theme.Accent, 0.64f);
             var goal = Text.Format("intro.goal", definition.Rules.FoodGoal, ScreenDrawing.Clock(definition.Rules.ParSeconds), definition.Rules.BonusFoodForStar);
-            renderer.DrawWrapped(renderer.UiFont, goal, 640f, 470f, 940f, theme.TextDim, 0.6f);
+            renderer.DrawWrapped(renderer.UiFont, goal, 640f, 424f, 940f, theme.TextDim, 0.56f);
+            DrawItemLegend(renderer);
             _menu.Draw(renderer);
         }
 
         ScreenDrawing.DrawFooter(renderer, Text.Get(ControlSchemes.HelpKey(Services.Settings.Control)));
+    }
+
+    /// <summary>The four special items, each with its icon and what it does.</summary>
+    private void DrawItemLegend(Renderer renderer)
+    {
+        const float columnWidth = 245f;
+        var kinds = new[] { SpecialKind.Pepper, SpecialKind.Ice, SpecialKind.Shield, SpecialKind.Bell };
+        var left = 640f - columnWidth * kinds.Length / 2f;
+        for (var i = 0; i < kinds.Length; i++)
+        {
+            var x = left + i * columnWidth;
+            ArenaArt.DrawSpecial(renderer, new Vector2(x + 22f, 494f), kinds[i], 1.3f);
+            renderer.DrawText(renderer.UiFont, Text.Get($"special.{kinds[i]}"), new Vector2(x + 44f, 470f), renderer.Theme.Text, TextAlign.Left, 0.5f);
+            renderer.DrawWrapped(renderer.UiFont, Text.Get($"special.{kinds[i]}.help"), x + 44f + 95f, 492f, 190f, renderer.Theme.TextDim, 0.42f);
+        }
     }
 
     private void Start()

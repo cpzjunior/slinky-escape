@@ -64,7 +64,7 @@ public readonly record struct SpecialEnded(SpecialKind Kind);
 /// <param name="Position">Center of the exit.</param>
 public readonly record struct ExitOpened(Vector2 Position);
 
-/// <summary>A non-fatal crash: the snake bounced and lost some tail and one food.</summary>
+/// <summary>A non-fatal crash: the snake stopped and lost some tail and one food.</summary>
 /// <param name="Position">Where.</param>
 /// <param name="Cause">What it hit.</param>
 /// <param name="SegmentsLost">Tail segments lost.</param>

@@ -65,14 +65,18 @@ public interface IEscapeView
     /// <summary>True while sprinklers are wet.</summary>
     bool SprinklersWet { get; }
 
-    /// <summary>True if the snake cannot enter a cell right now (walls, active hazards, the closed exit).</summary>
-    /// <param name="cell">The cell.</param>
+    /// <summary>Seconds between two steps of the snake right now (speed effects included).</summary>
+    float StepSeconds { get; }
+
+    /// <summary>True if the snake cannot enter a map tile right now (walls, active hazards, the closed exit).</summary>
+    /// <param name="cell">The map tile.</param>
     bool IsBlockedForSnake(Cell cell);
 }
 
 /// <summary>
 /// One escape attempt: the rules of the game, with no drawing and no MonoGame. The scene feeds
-/// it a <see cref="SnakeCommand"/> every frame, and it reports what happened through events.
+/// it a <see cref="SnakeCommand"/> every frame; the snake moves one square of the
+/// <see cref="MoveGrid"/> per step, and everything that happens is reported through events.
 /// Everything random comes from the seed, so a test (or a balance simulation) can replay
 /// exactly the same situation.
 /// </summary>
@@ -81,29 +85,26 @@ public sealed class EscapeRun : IEscapeView
     /// <summary>Length of the countdown before the snake moves.</summary>
     public const float CountdownSeconds = 3f;
 
-    /// <summary>Longest step accepted; a slow frame is simulated as several normal ones' worth at most.</summary>
+    /// <summary>Longest frame accepted; a slow frame is simulated as at most this much time.</summary>
     public const float MaxStepSeconds = 1f / 30f;
 
-    /// <summary>Speed multiplier of the hot pepper.</summary>
-    public const float PepperSpeedFactor = 1.45f;
+    /// <summary>Speed multiplier of the hot pepper (8 squares per second become 12).</summary>
+    public const float PepperSpeedFactor = 1.5f;
 
     /// <summary>Seconds the hot pepper lasts.</summary>
     public const float PepperSeconds = 4f;
 
-    /// <summary>Speed multiplier of the ice cube.</summary>
-    public const float IceSpeedFactor = 0.6f;
+    /// <summary>Seconds the ice cube keeps the chasers frozen.</summary>
+    public const float IceSeconds = 3f;
 
-    /// <summary>Turn rate multiplier of the ice cube.</summary>
-    public const float IceTurnFactor = 1.25f;
-
-    /// <summary>Seconds the ice cube lasts.</summary>
-    public const float IceSeconds = 5f;
-
-    /// <summary>Tail segments the pill removes.</summary>
-    public const int PillSegments = 4;
+    /// <summary>Seconds the shield lasts.</summary>
+    public const float ShieldSeconds = 5f;
 
     /// <summary>Seconds the bell keeps the chasers busy.</summary>
     public const float BellSeconds = 5f;
+
+    /// <summary>Turns waiting to be made; quick presses between two steps are kept, not lost.</summary>
+    public const int MaxQueuedTurns = 2;
 
     /// <summary>New food never appears closer than this to the head (no free food under the nose).</summary>
     private const float SpawnClearance = 110f;
@@ -121,21 +122,21 @@ public sealed class EscapeRun : IEscapeView
     private readonly List<Walker> _walkers = new();
     private readonly List<Food> _foods = new();
     private readonly List<SpecialItem> _specials = new();
-    private readonly List<Cell> _foodCells = new();
+    private readonly List<GridPos> _foodSquares = new();
+    private readonly List<Direction> _turns = new();
     private readonly Traffic _traffic;
     private readonly ChaserContextFactory _contextFactory;
     private float _countdown = CountdownSeconds;
     private int _lastTick = (int)CountdownSeconds + 1;
     private bool _chasersAwake;
+    private float _stepTimer;
     private float _pepper;
     private float _ice;
+    private float _shield;
     private float _bell;
     private float _invulnerable;
     private float _carCutCooldown;
     private int _specialsEaten;
-
-    // Where the head was before the last move: a bounce puts it back there.
-    private Vector2 _previousHead;
 
     /// <summary>Sets up the level: snake, chasers, walkers, traffic and the first food.</summary>
     /// <param name="map">The level.</param>
@@ -150,7 +151,7 @@ public sealed class EscapeRun : IEscapeView
         _spawnRandom = new Random(seed);
         _aiRandom = new Random(unchecked(seed * 31 + 7));
 
-        Snake = new Snake(StageMap.CenterOf(map.SnakeStart), 0f, rules.StartSegments);
+        Snake = new Snake(MoveGrid.Of(StageMap.CenterOf(map.SnakeStart)), Direction.Right, rules.StartSegments);
         foreach (var spawn in map.Spawns)
         {
             if (ChaserCatalog.FromSpawn(spawn.Kind) is { } kind)
@@ -163,8 +164,7 @@ public sealed class EscapeRun : IEscapeView
             }
         }
 
-        _foodCells.AddRange(FindFoodCells(map));
-
+        _foodSquares.AddRange(FindFoodSquares(map));
         _traffic = new Traffic(map.LaneRows, rules, _spawnRandom);
         _contextFactory = new ChaserContextFactory(this);
         RefillFood();
@@ -212,11 +212,43 @@ public sealed class EscapeRun : IEscapeView
     /// <summary>Final numbers, once <see cref="Phase"/> is <see cref="EscapePhase.Over"/>.</summary>
     public EscapeResult? Result { get; private set; }
 
+    /// <summary>
+    /// True after a crash in a forgiving stage (or with the shield): the snake waits until
+    /// the player asks for a direction that is free.
+    /// </summary>
+    public bool IsStopped { get; private set; }
+
+    /// <summary>How far the snake is between two steps (0 to 1), to draw it sliding smoothly.</summary>
+    public float StepProgress => IsStopped || Phase != EscapePhase.Running ? 1f : Math.Clamp(_stepTimer / StepSeconds, 0f, 1f);
+
+    /// <inheritdoc />
+    public float StepSeconds
+    {
+        get
+        {
+            var speed = Rules.SnakeSpeed;
+            if (_pepper > 0f)
+            {
+                speed *= PepperSpeedFactor;
+            }
+
+            if (Map.TileAt(Snake.Head) == Tile.Sprinkler && SprinklersWet)
+            {
+                speed *= Rules.WetSpeedFactor;
+            }
+
+            return MoveGrid.SquareSize / MathF.Max(1f, speed);
+        }
+    }
+
     /// <summary>Seconds left of the hot pepper (0 when inactive).</summary>
     public float PepperSecondsLeft => _pepper;
 
-    /// <summary>Seconds left of the ice cube (0 when inactive).</summary>
+    /// <summary>Seconds left of the chasers being frozen (0 when inactive).</summary>
     public float IceSecondsLeft => _ice;
+
+    /// <summary>Seconds left of the shield (0 when inactive).</summary>
+    public float ShieldSecondsLeft => _shield;
 
     /// <summary>Seconds left of the bell (0 when inactive).</summary>
     public float BellSecondsLeft => _bell;
@@ -239,6 +271,9 @@ public sealed class EscapeRun : IEscapeView
     /// <summary>Fraction (0 to 1) of the current sprinkler on/off period that has passed.</summary>
     public float SprinklerCycleProgress => CycleProgress(Rules.SprinklerPeriodSeconds);
 
+    /// <summary>The direction the snake will take on its next step (the first queued turn, if any).</summary>
+    public Direction NextDirection => _turns.Count > 0 ? _turns[0] : Snake.Direction;
+
     /// <inheritdoc />
     public bool IsBlockedForSnake(Cell cell)
     {
@@ -248,7 +283,12 @@ public sealed class EscapeRun : IEscapeView
             || (tile == Tile.Exit && !ExitOpen);
     }
 
-    /// <summary>Advances the escape by one step.</summary>
+    /// <summary>True if the snake cannot move into a square now: a blocked tile or its own body.</summary>
+    /// <param name="square">The square.</param>
+    public bool IsSquareBlocked(GridPos square) =>
+        !MoveGrid.IsInside(square) || IsBlockedForSnake(MoveGrid.TileOf(square)) || Snake.Occupies(square, ignoreMovingTail: true);
+
+    /// <summary>Advances the escape by one frame.</summary>
     /// <param name="deltaSeconds">Frame duration (capped at <see cref="MaxStepSeconds"/>).</param>
     /// <param name="command">What the snake's controller wants.</param>
     public void Update(float deltaSeconds, SnakeCommand command)
@@ -271,14 +311,12 @@ public sealed class EscapeRun : IEscapeView
             walker.Move(Rules.WalkerSpeed, IsWalkableForWalker, dt);
         }
 
-        MoveSnake(command, dt);
-        if (Phase == EscapePhase.Over || CheckExit() || CheckCrashes() || CheckChasers())
+        QueueTurn(command);
+        if (MoveSnake(dt) || CheckMovingDangers() || CheckChasers())
         {
             return;
         }
 
-        CheckTraffic();
-        EatWhatIsUnderTheHead();
         UpdateChasers(dt);
         CheckChasers();
     }
@@ -290,14 +328,14 @@ public sealed class EscapeRun : IEscapeView
         _specials.Clear();
     }
 
-    /// <summary>Puts a food at an exact point (tests only). The floor is not refilled until something is eaten.</summary>
+    /// <summary>Puts a food on the square that contains a point (tests only). The floor is not refilled until something is eaten.</summary>
     /// <param name="position">Where.</param>
-    internal void AddFood(Vector2 position) => _foods.Add(new Food(position, 0));
+    internal void AddFood(Vector2 position) => _foods.Add(new Food(MoveGrid.CenterOf(MoveGrid.Of(position)), 0));
 
-    /// <summary>Puts a special item at an exact point (tests only).</summary>
+    /// <summary>Puts a special item on the square that contains a point (tests only).</summary>
     /// <param name="kind">Which item.</param>
     /// <param name="position">Where.</param>
-    internal void AddSpecial(SpecialKind kind, Vector2 position) => _specials.Add(new SpecialItem(kind, position));
+    internal void AddSpecial(SpecialKind kind, Vector2 position) => _specials.Add(new SpecialItem(kind, MoveGrid.CenterOf(MoveGrid.Of(position))));
 
     /// <summary>Puts a car on a lane (tests only).</summary>
     /// <param name="vehicle">The car.</param>
@@ -361,6 +399,7 @@ public sealed class EscapeRun : IEscapeView
         _carCutCooldown = MathF.Max(0f, _carCutCooldown - dt);
         TickEffect(ref _pepper, SpecialKind.Pepper, dt);
         TickEffect(ref _ice, SpecialKind.Ice, dt);
+        TickEffect(ref _shield, SpecialKind.Shield, dt);
         if (_bell > 0f)
         {
             TickEffect(ref _bell, SpecialKind.Bell, dt);
@@ -397,75 +436,120 @@ public sealed class EscapeRun : IEscapeView
         }
     }
 
-    private void MoveSnake(SnakeCommand command, float dt)
+    /// <summary>
+    /// Turns the controller's wish into a queued turn. Pressing the same direction again, or
+    /// the way back (which would bite the neck), is ignored.
+    /// </summary>
+    private void QueueTurn(SnakeCommand command)
     {
-        var tile = Map.TileAt(Snake.Head);
-        var speed = Rules.SnakeSpeed;
-        var turn = Rules.TurnRate;
-        if (_pepper > 0f)
+        if (!command.HasDirection)
         {
-            speed *= PepperSpeedFactor;
+            return;
         }
 
-        if (_ice > 0f)
+        var last = _turns.Count > 0 ? _turns[^1] : Snake.Direction;
+        if (MoveGrid.Quantize(command.Direction, last) is not { } wanted)
         {
-            speed *= IceSpeedFactor;
-            turn *= IceTurnFactor;
+            return;
         }
 
-        if (tile == Tile.Sprinkler && SprinklersWet)
+        if (IsStopped)
         {
-            speed *= Rules.WetSpeedFactor;
+            // Stopped after a crash: any free direction starts it again, but not into the neck.
+            if (Snake.HeadCell.Step(wanted) != Snake.BodyCells[0] && !IsSquareBlocked(Snake.HeadCell.Step(wanted)))
+            {
+                _turns.Clear();
+                _turns.Add(wanted);
+                IsStopped = false;
+                _stepTimer = 0f;
+            }
+
+            return;
         }
 
-        if (tile == Tile.Slippery)
+        if (wanted == last || wanted == MoveGrid.Opposite(last) || _turns.Count >= MaxQueuedTurns)
         {
-            turn *= Rules.SlipperyTurnFactor;
+            return;
         }
 
-        float? target = command.HasDirection ? Geometry.AngleOf(command.Direction) : null;
-        _previousHead = Snake.Head;
-        Snake.Advance(target, speed, turn, dt);
+        _turns.Add(wanted);
     }
 
-    /// <summary>The head entered the open exit: escaped.</summary>
-    private bool CheckExit()
+    /// <summary>Makes the steps that are due this frame.</summary>
+    /// <returns>True if the escape ended.</returns>
+    private bool MoveSnake(float dt)
     {
-        if (!ExitOpen)
+        if (IsStopped)
         {
             return false;
         }
 
-        foreach (var cell in Map.ExitCells)
+        _stepTimer += dt;
+        for (var guard = 0; guard < 3 && _stepTimer >= StepSeconds; guard++)
         {
-            if (Vector2.Distance(Snake.Head, StageMap.CenterOf(cell)) < StageMap.CellSize * 0.6f)
+            _stepTimer -= StepSeconds;
+            if (StepOnce())
             {
-                End(EndCause.Escaped, Map.ExitCenter, null, null);
                 return true;
+            }
+
+            if (IsStopped)
+            {
+                _stepTimer = 0f;
+                break;
             }
         }
 
         return false;
     }
 
-    /// <summary>Walls, hazards, the own body, cars and pedestrians against the head.</summary>
-    private bool CheckCrashes()
+    /// <summary>One step: pick the direction, check the square ahead, move and eat.</summary>
+    /// <returns>True if the escape ended.</returns>
+    private bool StepOnce()
+    {
+        // On greasy floor the snake slides straight on; queued turns wait until it is off.
+        var onGrease = Map.TileAt(Snake.Head) == Tile.Slippery;
+        var direction = Snake.Direction;
+        if (!onGrease && _turns.Count > 0)
+        {
+            direction = _turns[0];
+            _turns.RemoveAt(0);
+        }
+
+        var next = Snake.HeadCell.Step(direction);
+        var nextCenter = MoveGrid.CenterOf(next);
+        var tile = MoveGrid.IsInside(next) ? Map.TileAt(MoveGrid.TileOf(next)) : Tile.Wall;
+
+        if (tile == Tile.Exit && ExitOpen)
+        {
+            Snake.Step(direction);
+            End(EndCause.Escaped, Map.ExitCenter, null, null);
+            return true;
+        }
+
+        if (!MoveGrid.IsInside(next) || IsBlockedForSnake(MoveGrid.TileOf(next)))
+        {
+            return Crash(tile == Tile.Hazard ? CrashCause.Hazard : CrashCause.Wall, nextCenter, blocksTheWay: true);
+        }
+
+        if (Snake.Occupies(next, ignoreMovingTail: true))
+        {
+            return Crash(CrashCause.OwnBody, nextCenter, blocksTheWay: true);
+        }
+
+        Snake.Step(direction);
+        EatWhatIsUnderTheHead();
+        return false;
+    }
+
+    /// <summary>Cars, pedestrians and hazards that switch on under the head.</summary>
+    /// <returns>True if the escape ended.</returns>
+    private bool CheckMovingDangers()
     {
         var head = Snake.Head;
-        if (FindBlockedContact(head, Snake.HeadRadius) is { } wall)
+        if (Map.TileAt(head) == Tile.Hazard && HazardsActive && _invulnerable <= 0f && _shield <= 0f)
         {
-            return Crash(wall.Cause, wall.Point, blocksTheWay: true);
-        }
-
-        if (_invulnerable > 0f)
-        {
-            return false;
-        }
-
-        var segment = Snake.FindSegmentTouching(head, Snake.HeadRadius, Snake.NeckSegments);
-        if (segment >= 0)
-        {
-            return Crash(CrashCause.OwnBody, Snake.Segments[segment], blocksTheWay: false);
+            return Crash(CrashCause.Hazard, head, blocksTheWay: false);
         }
 
         foreach (var vehicle in _traffic.Vehicles)
@@ -485,34 +569,40 @@ public sealed class EscapeRun : IEscapeView
             }
         }
 
+        CheckTraffic();
         return false;
     }
 
     /// <summary>
-    /// Handles a crash: game over in strict stages; otherwise a bounce, a shorter tail, one food
-    /// less and a short blink. Walls always push back, even while blinking.
+    /// Handles a crash. The shield and the blinking after a bump ignore it. Otherwise: game
+    /// over in strict stages; in forgiving ones the snake stops, loses some tail and one food,
+    /// blinks for a moment and waits for a free direction.
     /// </summary>
+    /// <param name="cause">What it hit.</param>
+    /// <param name="point">Where.</param>
+    /// <param name="blocksTheWay">True for something in the square ahead (a wall, the body): the snake must stop.</param>
     /// <returns>True if the escape ended.</returns>
     private bool Crash(CrashCause cause, Vector2 point, bool blocksTheWay)
     {
-        if (Rules.CrashesAreFatal && _invulnerable <= 0f)
+        if (_shield > 0f || _invulnerable > 0f)
+        {
+            if (blocksTheWay)
+            {
+                Stop();
+            }
+
+            return false;
+        }
+
+        if (Rules.CrashesAreFatal)
         {
             End(EndCause.Crashed, Snake.Head, null, cause);
             return true;
         }
 
-        // Bounce off the obstacle, like a ball: the heading is mirrored on the surface.
-        var normal = Snake.Head - point;
-        normal = normal.LengthSquared() > 0.0001f ? Vector2.Normalize(normal) : -Snake.Forward;
-        var bounced = Geometry.Reflect(Snake.Forward, normal);
-        if (blocksTheWay || _invulnerable <= 0f)
+        if (blocksTheWay)
         {
-            Snake.Bounce(_previousHead, Geometry.AngleOf(bounced));
-        }
-
-        if (_invulnerable > 0f)
-        {
-            return false;
+            Stop();
         }
 
         var lost = Snake.Shrink(Rules.CrashPenaltySegments);
@@ -522,10 +612,17 @@ public sealed class EscapeRun : IEscapeView
         return false;
     }
 
-    /// <summary>Cars running over the tail (the head was checked in <see cref="CheckCrashes"/>).</summary>
+    private void Stop()
+    {
+        IsStopped = true;
+        _turns.Clear();
+        _stepTimer = 0f;
+    }
+
+    /// <summary>Cars running over the tail (the head was checked before).</summary>
     private void CheckTraffic()
     {
-        if (_invulnerable > 0f || _carCutCooldown > 0f)
+        if (_invulnerable > 0f || _shield > 0f || _carCutCooldown > 0f)
         {
             return;
         }
@@ -544,13 +641,13 @@ public sealed class EscapeRun : IEscapeView
         }
     }
 
-    /// <summary>A chaser on the head catches the snake; a chaser on the body steps on the tail.</summary>
+    /// <summary>A chaser on the head catches the snake; a chaser on the body steps on the tail. Frozen chasers do neither.</summary>
     /// <returns>True if the snake was caught.</returns>
     private bool CheckChasers()
     {
         foreach (var chaser in _chasers)
         {
-            if (chaser.State == ChaserState.Waiting)
+            if (chaser.State == ChaserState.Waiting || chaser.IsFrozen)
             {
                 continue;
             }
@@ -561,12 +658,12 @@ public sealed class EscapeRun : IEscapeView
                 return true;
             }
 
-            if (_invulnerable > 0f || chaser.TailCooldown > 0f)
+            if (_invulnerable > 0f || _shield > 0f || chaser.TailCooldown > 0f)
             {
                 continue;
             }
 
-            var segment = Snake.FindSegmentTouching(chaser.Position, chaser.Profile.Radius, Snake.NeckSegments);
+            var segment = Snake.FindSegmentTouching(chaser.Position, chaser.Profile.Radius, 1);
             if (segment >= 0)
             {
                 chaser.TailCooldown = ChaserCutCooldownSeconds;
@@ -591,10 +688,10 @@ public sealed class EscapeRun : IEscapeView
 
     private void EatWhatIsUnderTheHead()
     {
-        var reach = Snake.HeadRadius + Pickup.Radius;
+        var head = Snake.HeadCell;
         for (var i = _foods.Count - 1; i >= 0; i--)
         {
-            if (Vector2.Distance(_foods[i].Position, Snake.Head) >= reach)
+            if (MoveGrid.Of(_foods[i].Position) != head)
             {
                 continue;
             }
@@ -613,7 +710,7 @@ public sealed class EscapeRun : IEscapeView
 
         for (var i = _specials.Count - 1; i >= 0; i--)
         {
-            if (Vector2.Distance(_specials[i].Position, Snake.Head) < reach)
+            if (MoveGrid.Of(_specials[i].Position) == head)
             {
                 var special = _specials[i];
                 _specials.RemoveAt(i);
@@ -631,14 +728,17 @@ public sealed class EscapeRun : IEscapeView
         {
             case SpecialKind.Pepper:
                 _pepper = PepperSeconds;
-                _ice = 0f;
                 break;
             case SpecialKind.Ice:
                 _ice = IceSeconds;
-                _pepper = 0f;
+                foreach (var chaser in _chasers)
+                {
+                    chaser.Freeze(IceSeconds);
+                }
+
                 break;
-            case SpecialKind.Pill:
-                Snake.Shrink(PillSegments);
+            case SpecialKind.Shield:
+                _shield = ShieldSeconds;
                 break;
             case SpecialKind.Bell:
                 _bell = BellSeconds;
@@ -690,14 +790,14 @@ public sealed class EscapeRun : IEscapeView
     }
 
     /// <summary>
-    /// Floor cells whose eight neighbors are all open. Food in a tight corner would force the
-    /// snake into a turn it cannot make, which feels unfair; one cell of room is enough.
+    /// Squares on floor tiles whose eight neighboring tiles are all open. Food in a tight corner
+    /// would force the snake into a dead end, which feels unfair; one tile of room is enough.
     /// </summary>
-    private static List<Cell> FindFoodCells(StageMap map)
+    private static List<GridPos> FindFoodSquares(StageMap map)
     {
         static bool IsOpen(Tile tile) => tile is Tile.Floor or Tile.Slippery or Tile.Sprinkler or Tile.Road;
 
-        var cells = new List<Cell>();
+        var squares = new List<GridPos>();
         foreach (var tile in new[] { Tile.Floor, Tile.Slippery, Tile.Sprinkler })
         {
             foreach (var cell in map.CellsOf(tile))
@@ -713,38 +813,44 @@ public sealed class EscapeRun : IEscapeView
 
                 if (roomy)
                 {
-                    cells.Add(cell);
+                    for (var sy = 0; sy < 2; sy++)
+                    {
+                        for (var sx = 0; sx < 2; sx++)
+                        {
+                            squares.Add(new GridPos(cell.Column * 2 + sx, cell.Row * 2 + sy));
+                        }
+                    }
                 }
             }
         }
 
-        return cells;
+        return squares;
     }
 
-    /// <summary>A random free floor point away from the head, the body, the chasers and other items.</summary>
+    /// <summary>A random free square away from the head, the body, the chasers and other items.</summary>
     private Vector2? FindSpawnPoint()
     {
         for (var attempt = 0; attempt < 200; attempt++)
         {
-            var cell = _foodCells[_spawnRandom.Next(_foodCells.Count)];
-            var point = StageMap.CenterOf(cell);
-            if (IsGoodSpawn(point, attempt < 150))
+            var square = _foodSquares[_spawnRandom.Next(_foodSquares.Count)];
+            if (IsGoodSpawn(square, attempt < 150))
             {
-                return point;
+                return MoveGrid.CenterOf(square);
             }
         }
 
         return null;
     }
 
-    private bool IsGoodSpawn(Vector2 point, bool strict)
+    private bool IsGoodSpawn(GridPos square, bool strict)
     {
+        var point = MoveGrid.CenterOf(square);
         if (strict && Vector2.Distance(point, Snake.Head) < SpawnClearance)
         {
             return false;
         }
 
-        if (Snake.FindSegmentTouching(point, Pickup.Radius + 4f) >= 0 || Vector2.Distance(point, Snake.Head) < Snake.HeadRadius + Pickup.Radius + 4f)
+        if (square == Snake.HeadCell || Snake.Occupies(square, ignoreMovingTail: false))
         {
             return false;
         }
@@ -774,35 +880,6 @@ public sealed class EscapeRun : IEscapeView
         }
 
         return true;
-    }
-
-    /// <summary>The first blocked cell the head overlaps, with the closest point on it.</summary>
-    private (CrashCause Cause, Vector2 Point)? FindBlockedContact(Vector2 center, float radius)
-    {
-        var size = StageMap.CellSize;
-        (CrashCause, Vector2)? best = null;
-        var bestDistance = float.MaxValue;
-        for (var row = (int)MathF.Floor((center.Y - radius) / size); row <= (int)MathF.Floor((center.Y + radius) / size); row++)
-        {
-            for (var column = (int)MathF.Floor((center.X - radius) / size); column <= (int)MathF.Floor((center.X + radius) / size); column++)
-            {
-                var cell = new Cell(column, row);
-                if (!IsBlockedForSnake(cell))
-                {
-                    continue;
-                }
-
-                var point = Geometry.ClosestPointOnRect(center, column * size, row * size, (column + 1) * size, (row + 1) * size);
-                var distance = Vector2.Distance(center, point);
-                if (distance < radius && distance < bestDistance)
-                {
-                    bestDistance = distance;
-                    best = (Map.TileAt(cell) == Tile.Hazard ? CrashCause.Hazard : CrashCause.Wall, point);
-                }
-            }
-        }
-
-        return best;
     }
 
     private void End(EndCause cause, Vector2 position, ChaserKind? catcher, CrashCause? crash)

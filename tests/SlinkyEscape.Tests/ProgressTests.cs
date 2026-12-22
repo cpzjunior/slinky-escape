@@ -110,13 +110,15 @@ public class QuickPlayTests
     }
 
     [Fact]
-    public void Speed_scales_the_turn_rate_too_so_turns_keep_their_size()
+    public void Speed_changes_how_many_squares_per_second_the_snake_moves()
     {
         var stage = StageCatalog.Get(StageId.LivingRoom);
-        var fast = new QuickPlaySettings { Speed = SnakeSpeed.Fast }.ToRules(stage);
 
-        Assert.Equal(stage.Rules.SnakeSpeed / stage.Rules.TurnRate, fast.SnakeSpeed / fast.TurnRate, 3);
+        var fast = new QuickPlaySettings { Speed = SnakeSpeed.Fast }.ToRules(stage);
+        var slow = new QuickPlaySettings { Speed = SnakeSpeed.Slow }.ToRules(stage);
+
         Assert.True(fast.SnakeSpeed > stage.Rules.SnakeSpeed);
+        Assert.True(slow.SnakeSpeed < stage.Rules.SnakeSpeed);
     }
 
     [Fact]

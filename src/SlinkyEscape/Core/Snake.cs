@@ -1,141 +1,152 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using SlinkyEscape.Core.Arena;
 
 namespace SlinkyEscape.Core;
 
 /// <summary>
-/// The snake: a head that always moves forward and a body that follows the exact path the
-/// head took. The body is stored as that path (the "trail"), and the segments are points
-/// placed along it at a fixed spacing.
+/// The snake, the classic way: a head and a body made of squares of the
+/// <see cref="MoveGrid"/>. Every step the head moves one square, the old head square becomes
+/// the first body square and the last body square is dropped, unless the snake is growing.
 /// </summary>
 /// <remarks>
-/// Why a trail instead of moving each segment? If every segment chased the one in front, the
-/// body would cut corners and slowly straighten out. Replaying the head's path keeps the body
-/// exactly where the head has been, which is what players expect from a snake.
+/// The rules only know whole squares. To look smooth, the drawing slides every square from
+/// where it was to where it is (<see cref="Interpolate"/>), so the snake glides even though
+/// it moves square by square.
 /// </remarks>
 public sealed class Snake
 {
-    /// <summary>Distance between two body segments, along the trail.</summary>
-    public const float SegmentSpacing = 14f;
+    /// <summary>Collision radius of the head against moving things (chasers, cars, pedestrians).</summary>
+    public const float HeadRadius = 9f;
 
-    /// <summary>Collision radius of the head.</summary>
-    public const float HeadRadius = 11f;
+    /// <summary>Collision radius of a body square against moving things.</summary>
+    public const float BodyRadius = 9f;
 
-    /// <summary>Collision radius of a body segment.</summary>
-    public const float BodyRadius = 10f;
-
-    /// <summary>The snake never gets shorter than this, however it is hurt or shrunk.</summary>
+    /// <summary>The snake never gets shorter than this, however it is hurt.</summary>
     public const int MinSegments = 3;
 
-    /// <summary>
-    /// Body segments right behind the head that cannot touch it. With the tightest turn the
-    /// head can make, these are always farther than the two radii (see the movement chapter).
-    /// </summary>
-    public const int NeckSegments = 2;
-
-    /// <summary>The head only records a new trail point after moving this far (keeps the trail short).</summary>
-    private const float TrailResolution = 2f;
-
-    // Newest point first. The head position is not stored here; the trail starts behind it.
-    private readonly List<Vector2> _trail = new();
+    // Body squares, neck first. The head is not in this list.
+    private readonly List<GridPos> _body = new();
     private readonly List<Vector2> _segments = new();
 
-    /// <summary>Creates a straight snake.</summary>
-    /// <param name="head">Head position.</param>
-    /// <param name="heading">Direction the head faces, in radians.</param>
-    /// <param name="segments">Number of body segments.</param>
-    public Snake(Vector2 head, float heading, int segments)
-    {
-        Head = head;
-        Heading = heading;
-        SegmentCount = Math.Max(MinSegments, segments);
+    // Head and body before the last step, for the sliding drawing.
+    private readonly List<GridPos> _previous = new();
 
-        // A straight trail behind the head, so the body exists from the first frame.
-        var back = -Geometry.Direction(heading);
-        var length = (SegmentCount + 1) * SegmentSpacing;
-        for (var distance = TrailResolution; distance <= length; distance += TrailResolution)
+    /// <summary>
+    /// Creates a snake curled up on one square: the body unrolls behind the head during the
+    /// first steps, so it never starts inside a wall.
+    /// </summary>
+    /// <param name="head">Starting square.</param>
+    /// <param name="direction">Starting direction.</param>
+    /// <param name="segments">Number of body squares.</param>
+    public Snake(GridPos head, Direction direction, int segments)
+    {
+        HeadCell = head;
+        Direction = direction;
+        SegmentCount = Math.Max(MinSegments, segments);
+        for (var i = 0; i < SegmentCount; i++)
         {
-            _trail.Add(head + back * distance);
+            _body.Add(head);
         }
 
+        SavePrevious();
         RebuildSegments();
     }
 
-    /// <summary>Head position.</summary>
-    public Vector2 Head { get; private set; }
+    /// <summary>Square of the head.</summary>
+    public GridPos HeadCell { get; private set; }
 
-    /// <summary>Direction the head faces, in radians (0 = right).</summary>
-    public float Heading { get; private set; }
+    /// <summary>Direction of the last step.</summary>
+    public Direction Direction { get; private set; }
 
-    /// <summary>Unit vector of <see cref="Heading"/>.</summary>
-    public Vector2 Forward => Geometry.Direction(Heading);
+    /// <summary>Center of the head square, in arena pixels.</summary>
+    public Vector2 Head => MoveGrid.CenterOf(HeadCell);
 
-    /// <summary>How many body segments the snake should have (it grows into this as it moves).</summary>
-    public int SegmentCount { get; private set; }
+    /// <summary>Unit vector of <see cref="Direction"/>.</summary>
+    public Vector2 Forward => MoveGrid.VectorOf(Direction);
 
-    /// <summary>
-    /// Body segments, from the neck to the tip of the tail. Right after eating there may be
-    /// fewer than <see cref="SegmentCount"/>: the tail stays still until the trail is long enough.
-    /// </summary>
+    /// <summary>Angle of <see cref="Direction"/> in radians (0 = right), for drawing.</summary>
+    public float Heading => Geometry.AngleOf(Forward);
+
+    /// <summary>Body squares, neck first.</summary>
+    public IReadOnlyList<GridPos> BodyCells => _body;
+
+    /// <summary>Centers of the body squares, neck first, in arena pixels.</summary>
     public IReadOnlyList<Vector2> Segments => _segments;
 
-    /// <summary>Total distance the head has traveled (used to animate the body wave).</summary>
-    public float DistanceTraveled { get; private set; }
+    /// <summary>How many body squares the snake has, or will have once it finishes growing.</summary>
+    public int SegmentCount { get; private set; }
 
-    /// <summary>Turns the head toward a wanted angle and moves it forward.</summary>
-    /// <param name="targetHeading">Wanted heading, or null to keep going straight.</param>
-    /// <param name="speed">Pixels per second.</param>
-    /// <param name="turnRate">Fastest turn, in radians per second.</param>
-    /// <param name="deltaSeconds">Step length.</param>
-    public void Advance(float? targetHeading, float speed, float turnRate, float deltaSeconds)
-    {
-        if (targetHeading is { } target)
-        {
-            Heading = Geometry.TurnToward(Heading, target, turnRate * deltaSeconds);
-        }
-
-        MoveHead(Head + Forward * speed * deltaSeconds);
-    }
+    /// <summary>True if the tail moves on the next step (it stays put while growing).</summary>
+    public bool TailMovesNextStep => _body.Count >= SegmentCount;
 
     /// <summary>
-    /// Puts the head back to where it was and points it in a new direction, after bumping into
-    /// something in a forgiving stage. The body is not touched.
+    /// True if the square is taken by the body. With <paramref name="ignoreMovingTail"/>, the
+    /// tail square counts as free when the tail will leave it on this step: classic snake
+    /// lets the head follow the tail closely.
     /// </summary>
-    /// <param name="position">Where the head goes.</param>
-    /// <param name="heading">New heading, in radians.</param>
-    public void Bounce(Vector2 position, float heading)
+    /// <param name="square">The square.</param>
+    /// <param name="ignoreMovingTail">Treat the tail as gone if it is about to move.</param>
+    public bool Occupies(GridPos square, bool ignoreMovingTail)
     {
-        Head = position;
-        Heading = Geometry.WrapAngle(heading);
+        var last = ignoreMovingTail && TailMovesNextStep ? _body.Count - 1 : _body.Count;
+        for (var i = 0; i < last; i++)
+        {
+            if (_body[i] == square)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Moves the head one square.</summary>
+    /// <param name="direction">Where to.</param>
+    public void Step(Direction direction)
+    {
+        SavePrevious();
+        Direction = direction;
+        _body.Insert(0, HeadCell);
+        HeadCell = HeadCell.Step(direction);
+        while (_body.Count > SegmentCount)
+        {
+            _body.RemoveAt(_body.Count - 1);
+        }
+
         RebuildSegments();
     }
 
-    /// <summary>Makes the snake longer; the new segments appear at the tail as the head moves on.</summary>
-    /// <param name="segments">Segments to add.</param>
+    /// <summary>Makes the snake longer; the tail stays still for that many steps.</summary>
+    /// <param name="segments">Squares to add.</param>
     public void Grow(int segments) => SegmentCount += Math.Max(0, segments);
 
     /// <summary>Makes the snake shorter, never below <see cref="MinSegments"/>.</summary>
-    /// <param name="segments">Segments to remove.</param>
+    /// <param name="segments">Squares to remove.</param>
     /// <returns>How many were actually removed.</returns>
     public int Shrink(int segments)
     {
         var before = SegmentCount;
         SegmentCount = Math.Max(MinSegments, SegmentCount - Math.Max(0, segments));
-        TrimTrail();
+        while (_body.Count > SegmentCount)
+        {
+            _body.RemoveAt(_body.Count - 1);
+        }
+
         RebuildSegments();
         return before - SegmentCount;
     }
 
-    /// <summary>Removes the tail from a segment onward (something stepped on it).</summary>
-    /// <param name="segmentIndex">First segment lost.</param>
-    /// <returns>How many segments were lost.</returns>
+    /// <summary>Removes the tail from a body square onward (something stepped on it).</summary>
+    /// <param name="segmentIndex">First square lost.</param>
+    /// <returns>How many squares were lost.</returns>
     public int CutAt(int segmentIndex) => Shrink(SegmentCount - Math.Max(MinSegments, segmentIndex));
 
-    /// <summary>Index of the first body segment (past the neck) that overlaps a circle, or -1.</summary>
+    /// <summary>Index of the first body square whose circle overlaps a circle, or -1.</summary>
     /// <param name="center">Circle center.</param>
     /// <param name="radius">Circle radius.</param>
-    /// <param name="firstSegment">Segments before this index are ignored.</param>
+    /// <param name="firstSegment">Squares before this index are ignored.</param>
     public int FindSegmentTouching(Vector2 center, float radius, int firstSegment = 0)
     {
         for (var i = Math.Max(0, firstSegment); i < _segments.Count; i++)
@@ -149,67 +160,39 @@ public sealed class Snake
         return -1;
     }
 
-    /// <summary>True if the head touches the body (the neck excluded).</summary>
-    public bool HeadTouchesBody() => FindSegmentTouching(Head, HeadRadius, NeckSegments) >= 0;
-
-    /// <summary>Records the new head position in the trail and rebuilds the segments.</summary>
-    private void MoveHead(Vector2 newHead)
+    /// <summary>
+    /// Positions for drawing, sliding from the previous step to the current one: the head
+    /// first, then the body.
+    /// </summary>
+    /// <param name="progress">0 = where the squares were, 1 = where they are now.</param>
+    /// <param name="into">List that receives the points (cleared first).</param>
+    public void Interpolate(float progress, List<Vector2> into)
     {
-        DistanceTraveled += Vector2.Distance(Head, newHead);
-        var last = _trail.Count > 0 ? _trail[0] : Head;
-        if (Vector2.Distance(last, Head) >= TrailResolution)
+        into.Clear();
+        var t = Math.Clamp(progress, 0f, 1f);
+        for (var i = 0; i <= _body.Count; i++)
         {
-            _trail.Insert(0, Head);
-        }
+            var now = MoveGrid.CenterOf(i == 0 ? HeadCell : _body[i - 1]);
 
-        Head = newHead;
-        TrimTrail();
-        RebuildSegments();
-    }
-
-    /// <summary>Drops trail points beyond what the current length needs.</summary>
-    private void TrimTrail()
-    {
-        var needed = (SegmentCount + 1) * SegmentSpacing;
-        var walked = 0f;
-        var previous = Head;
-        for (var i = 0; i < _trail.Count; i++)
-        {
-            walked += Vector2.Distance(previous, _trail[i]);
-            previous = _trail[i];
-            if (walked > needed)
-            {
-                _trail.RemoveRange(i + 1, _trail.Count - i - 1);
-                return;
-            }
+            // A square that did not exist before the step (the tail while growing) has not moved.
+            var before = i < _previous.Count ? MoveGrid.CenterOf(_previous[i]) : now;
+            into.Add(Vector2.Lerp(before, now, t));
         }
     }
 
-    /// <summary>Places the segments along the trail, one every <see cref="SegmentSpacing"/> pixels.</summary>
+    private void SavePrevious()
+    {
+        _previous.Clear();
+        _previous.Add(HeadCell);
+        _previous.AddRange(_body);
+    }
+
     private void RebuildSegments()
     {
         _segments.Clear();
-        var previous = Head;
-        var walked = 0f;
-        var nextMark = SegmentSpacing;
-
-        foreach (var point in _trail)
+        foreach (var square in _body)
         {
-            var step = Vector2.Distance(previous, point);
-            while (step > 0f && walked + step >= nextMark && _segments.Count < SegmentCount)
-            {
-                // Interpolate inside this piece of the trail to land exactly on the mark.
-                var t = (nextMark - walked) / step;
-                _segments.Add(Vector2.Lerp(previous, point, t));
-                nextMark += SegmentSpacing;
-            }
-
-            walked += step;
-            previous = point;
-            if (_segments.Count >= SegmentCount)
-            {
-                return;
-            }
+            _segments.Add(MoveGrid.CenterOf(square));
         }
     }
 }

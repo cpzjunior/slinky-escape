@@ -54,7 +54,7 @@ Por que isso importa:
 | Pasta | O que mora ali | Equivalente em uma aplicação comercial |
 |---|---|---|
 | `Core/` | `EscapeRun`, `Snake`, `EscapeRules`, pontuação, itens, trânsito, geometria | Domínio |
-| `Core/Arena/` | `StageMap` (a grade lida de texto) e `Pathfinder` (A*) | Domínio |
+| `Core/Arena/` | `StageMap` (o mapa lido de texto), `MoveGrid` (as casas em que a cobra anda) e `Pathfinder` (A*) | Domínio |
 | `Core/Chasers/` | Personalidades dos perseguidores (`ChaserCatalog`) e o cérebro deles (`Chaser`) | Serviços de domínio |
 | `Core/Controllers/` | A interface de controle e a cobra do computador (`SnakeBot`) | Serviços de domínio |
 | `Core/Stages/` | O catálogo de fases e o progresso da história (estrelas, recordes) | Domínio (outro agregado) |
@@ -108,7 +108,7 @@ mais claras.
 | Máquina de estados | `Scenes/SceneManager.cs`, `EscapePhase`, `ChaserState` | Um estado por vez; transições explícitas |
 | Observer / barramento de eventos | `Core/Events/` | Quem publica não conhece quem escuta |
 | Strategy | `ISnakeController`: teclado, mouse, controle, bot | Mesma interface, comportamentos intercambiáveis |
-| Command | `SnakeCommand` | O controle diz para onde quer ir; as regras decidem quão rápido dá para virar |
+| Command | `SnakeCommand` | O controle diz para onde quer ir; as regras transformam isso numa das quatro direções e põem na fila |
 | Composition root | `SlinkyEscapeGame.LoadContent` | Todos os serviços são criados em um só lugar |
 | Objetos de valor / records | `EscapeRules`, `EscapeResult`, `ChaserProfile`, `SnakeLook` | Dados imutáveis, alterados com `with` |
 | Regras orientadas a dados | `StageCatalog`, `ChaserCatalog`, `ShopCatalog` | Novas variações são novos dados, não novos caminhos no código |

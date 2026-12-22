@@ -95,6 +95,16 @@ public sealed class Chaser
     /// <summary>Seconds left before it may step on the snake's tail again.</summary>
     public float TailCooldown { get; set; }
 
+    /// <summary>Seconds left frozen by the ice cube (0 when not frozen).</summary>
+    public float FrozenSeconds { get; private set; }
+
+    /// <summary>True while frozen: it does not move, catch or step on the tail.</summary>
+    public bool IsFrozen => FrozenSeconds > 0f;
+
+    /// <summary>Freezes it in place (the ice cube).</summary>
+    /// <param name="seconds">How long.</param>
+    public void Freeze(float seconds) => FrozenSeconds = MathF.Max(FrozenSeconds, seconds);
+
     /// <summary>Starts chasing (after the wake-up delay).</summary>
     public void Wake()
     {
@@ -129,9 +139,16 @@ public sealed class Chaser
     /// <param name="deltaSeconds">Step length.</param>
     public void Update(ChaserContext context, Random random, float deltaSeconds)
     {
-        StateSeconds += deltaSeconds;
         TailCooldown = MathF.Max(0f, TailCooldown - deltaSeconds);
         IsMoving = false;
+        if (IsFrozen)
+        {
+            // Frozen time does not count: a resting dog does not wake up inside the ice.
+            FrozenSeconds = MathF.Max(0f, FrozenSeconds - deltaSeconds);
+            return;
+        }
+
+        StateSeconds += deltaSeconds;
 
         switch (State)
         {

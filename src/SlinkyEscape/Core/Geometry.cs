@@ -17,36 +17,6 @@ public static class Geometry
     /// <param name="vector">Any non-zero vector.</param>
     public static float AngleOf(Vector2 vector) => MathF.Atan2(vector.Y, vector.X);
 
-    /// <summary>
-    /// Brings an angle into the range -π..π, so "how far to turn" is always the short way
-    /// round: turning from 350° to 10° is +20°, not -340°.
-    /// </summary>
-    /// <param name="angle">Angle in radians.</param>
-    public static float WrapAngle(float angle)
-    {
-        angle %= MathF.Tau;
-        if (angle > MathF.PI)
-        {
-            angle -= MathF.Tau;
-        }
-        else if (angle < -MathF.PI)
-        {
-            angle += MathF.Tau;
-        }
-
-        return angle;
-    }
-
-    /// <summary>Turns <paramref name="current"/> toward <paramref name="target"/> by at most <paramref name="maxStep"/>.</summary>
-    /// <param name="current">Current angle.</param>
-    /// <param name="target">Wanted angle.</param>
-    /// <param name="maxStep">Largest turn allowed this step (radians, positive).</param>
-    public static float TurnToward(float current, float target, float maxStep)
-    {
-        var delta = WrapAngle(target - current);
-        return WrapAngle(current + Math.Clamp(delta, -maxStep, maxStep));
-    }
-
     /// <summary>Point of a rectangle closest to a point (the point itself if it is inside).</summary>
     /// <param name="point">The point.</param>
     /// <param name="left">Left edge.</param>
@@ -76,21 +46,4 @@ public static class Geometry
         var reach = radiusA + radiusB;
         return Vector2.DistanceSquared(a, b) < reach * reach;
     }
-
-    /// <summary>
-    /// Mirrors a direction off a surface, like a ball off a wall: the part of the direction
-    /// that goes into the surface is flipped, the part along it is kept.
-    /// </summary>
-    /// <param name="direction">Incoming direction.</param>
-    /// <param name="normal">Unit vector pointing out of the surface.</param>
-    public static Vector2 Reflect(Vector2 direction, Vector2 normal) =>
-        direction - 2f * Vector2.Dot(direction, normal) * normal;
-
-    /// <summary>
-    /// Step-independent exponential approach: the fraction of the way to cover this step so
-    /// that the result does not depend on the frame rate (see the movement chapter).
-    /// </summary>
-    /// <param name="rate">How fast to approach, per second.</param>
-    /// <param name="deltaSeconds">Step length.</param>
-    public static float Approach(float rate, float deltaSeconds) => 1f - MathF.Exp(-rate * deltaSeconds);
 }

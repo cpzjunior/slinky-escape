@@ -23,8 +23,8 @@ public static class SnakeControllerFactory
 }
 
 /// <summary>
-/// Arrow keys or WASD point the snake in one of eight directions; the snake turns there as
-/// fast as the rules allow. Nothing pressed: it keeps going straight.
+/// Arrow keys or WASD point the snake. With two keys held, the escape takes the one that
+/// turns the snake (see <c>MoveGrid.Quantize</c>). Nothing pressed: it keeps going straight.
 /// </summary>
 public sealed class KeyboardSnakeController : ISnakeController
 {
@@ -65,7 +65,7 @@ public sealed class KeyboardSnakeController : ISnakeController
     }
 }
 
-/// <summary>The snake slithers toward the mouse cursor; with the cursor on the head it goes straight.</summary>
+/// <summary>The snake heads toward the mouse cursor, turning at right angles; with the cursor on the head it goes straight.</summary>
 public sealed class MouseSnakeController : ISnakeController
 {
     /// <summary>A cursor closer than this to the head is ignored (it would make the snake spin).</summary>

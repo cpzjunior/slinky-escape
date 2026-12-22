@@ -24,7 +24,7 @@ public class EscapeTests
         var run = new EscapeRun(TestMaps.Room(), TestMaps.Calm, events, 1);
         var head = run.Snake.Head;
 
-        TestMaps.Step(run, EscapeRun.CountdownSeconds + 0.1f, Right);
+        TestMaps.Step(run, EscapeRun.CountdownSeconds + 0.4f, Right);
 
         Assert.Equal(new[] { 3, 2, 1 }, ticks);
         Assert.Equal(1, started);
@@ -97,7 +97,7 @@ public class EscapeTests
     }
 
     [Fact]
-    public void In_a_forgiving_stage_a_crash_bounces_and_costs_tail_and_one_food()
+    public void In_a_forgiving_stage_a_crash_stops_the_snake_and_costs_tail_and_one_food()
     {
         var events = new EventBus();
         var bumps = new List<SnakeBumped>();
@@ -108,16 +108,19 @@ public class EscapeTests
         TestMaps.Step(run, 0.4f, Right);
         var length = run.Snake.SegmentCount;
 
+        // Straight into the closed exit on the right wall.
         TestMaps.Step(run, 10f, Right);
 
         Assert.NotEqual(EscapePhase.Over, run.Phase);
-        Assert.NotEmpty(bumps);
+        Assert.Single(bumps);
+        Assert.True(run.IsStopped);
         Assert.Equal(0, run.FoodEaten);
         Assert.True(run.Snake.SegmentCount < length);
-        Assert.True(run.Snake.Head.X < StageMapRight, "The head must stay inside the room.");
-    }
 
-    private static float StageMapRight => (Core.Arena.StageMap.Columns - 1) * Core.Arena.StageMap.CellSize;
+        // A free direction starts it again.
+        TestMaps.Step(run, 0.3f, Down);
+        Assert.False(run.IsStopped);
+    }
 
     [Fact]
     public void Biting_the_own_body_is_fatal_in_strict_stages()
@@ -125,16 +128,60 @@ public class EscapeTests
         EscapeEnded? ended = null;
         var events = new EventBus();
         events.Subscribe<EscapeEnded>(e => ended = e);
-        var run = TestMaps.Start(TestMaps.Room(), TestMaps.Calm with { StartSegments = 40 }, events);
-        run.ClearPickups();
+        var run = TestMaps.Start(TestMaps.Room(), TestMaps.Calm with { StartSegments = 10 }, events);
+        TestMaps.Step(run, 1.5f, Right);
 
-        // Circle as tight as possible until the head meets the body.
-        for (var i = 0; i < 600 && run.Phase != EscapePhase.Over; i++)
+        // A tight square: down, left, up. The head runs into the body.
+        foreach (var turn in new[] { Down, new SnakeCommand(-Vector2.UnitX), new SnakeCommand(-Vector2.UnitY) })
         {
-            run.Update(1f / 60f, new SnakeCommand(Geometry.Direction(run.Snake.Heading + 1f)));
+            TestMaps.Step(run, run.StepSeconds * 1.01f, turn);
         }
 
+        TestMaps.Step(run, 1f, new SnakeCommand(-Vector2.UnitY));
         Assert.Equal(CrashCause.OwnBody, ended!.Value.Crash);
+    }
+
+    [Fact]
+    public void Two_keys_at_once_turn_the_snake_instead_of_being_ignored()
+    {
+        var run = TestMaps.Start(TestMaps.Room(), TestMaps.Calm, new EventBus());
+        TestMaps.Step(run, 0.5f, Down);
+        Assert.Equal(Core.Arena.Direction.Down, run.Snake.Direction);
+
+        // Going down, left + up means "turn left".
+        TestMaps.Step(run, run.StepSeconds * 1.5f, new SnakeCommand(new Vector2(-1f, -1f)));
+
+        Assert.Equal(Core.Arena.Direction.Left, run.Snake.Direction);
+    }
+
+    [Fact]
+    public void Quick_presses_between_two_steps_are_kept_and_the_way_back_is_ignored()
+    {
+        var run = TestMaps.Start(TestMaps.Room(), TestMaps.Calm, new EventBus());
+        TestMaps.Step(run, 0.3f, Right);
+
+        // Three presses within one step: up, left (kept), right (the way back from left: ignored).
+        run.Update(0.001f, new SnakeCommand(-Vector2.UnitY));
+        run.Update(0.001f, new SnakeCommand(-Vector2.UnitX));
+        run.Update(0.001f, Right);
+        TestMaps.Step(run, run.StepSeconds * 1.1f, SnakeCommand.Straight);
+        Assert.Equal(Core.Arena.Direction.Up, run.Snake.Direction);
+        TestMaps.Step(run, run.StepSeconds, SnakeCommand.Straight);
+        Assert.Equal(Core.Arena.Direction.Left, run.Snake.Direction);
+    }
+
+    [Fact]
+    public void On_greasy_floor_the_snake_cannot_turn()
+    {
+        var grease = Enumerable.Range(5, 6).Select(column => (column, 7, '~')).ToArray();
+        var run = TestMaps.Start(TestMaps.Room(grease), TestMaps.Calm, new EventBus());
+        TestMaps.Step(run, 0.3f, Right);
+
+        TestMaps.Step(run, 0.5f, Down);
+
+        Assert.Equal(Core.Arena.Direction.Right, run.Snake.Direction);
+        TestMaps.Step(run, 2f, Down);
+        Assert.Equal(Core.Arena.Direction.Down, run.Snake.Direction);
     }
 
     [Fact]
@@ -213,20 +260,36 @@ public class EscapeTests
         TestMaps.Step(run, 0.5f, Right);
         var travelled = run.Snake.Head.X - before;
 
-        Assert.Equal(run.Rules.SnakeSpeed * EscapeRun.PepperSpeedFactor * 0.5f, travelled, 0);
+        var expected = run.Rules.SnakeSpeed * EscapeRun.PepperSpeedFactor * 0.5f;
+        Assert.InRange(travelled, expected - Core.Arena.MoveGrid.SquareSize, expected + Core.Arena.MoveGrid.SquareSize);
     }
 
     [Fact]
-    public void The_pill_shrinks_the_snake_but_keeps_the_food()
+    public void The_ice_cube_freezes_every_chaser()
     {
-        var run = TestMaps.Start(TestMaps.Room(), TestMaps.Calm with { StartSegments = 10 }, new EventBus());
-        run.AddFood(run.Snake.Head + new Vector2(20f, 0f));
-        run.AddSpecial(SpecialKind.Pill, run.Snake.Head + new Vector2(60f, 0f));
+        var run = TestMaps.Start(TestMaps.Room((25, 12, 'O')), TestMaps.Calm, new EventBus());
+        TestMaps.Step(run, 0.2f, Right);
+        run.AddSpecial(SpecialKind.Ice, run.Snake.Head + new Vector2(20f, 0f));
+        TestMaps.Step(run, 0.2f, Right);
+        var frozenAt = run.Chasers[0].Position;
 
-        TestMaps.Step(run, 0.5f, Right);
+        TestMaps.Step(run, EscapeRun.IceSeconds - 0.5f, Right);
 
-        Assert.Equal(1, run.FoodEaten);
-        Assert.Equal(10 + run.Rules.GrowthPerFood - EscapeRun.PillSegments, run.Snake.SegmentCount);
+        Assert.True(run.Chasers[0].IsFrozen);
+        Assert.Equal(frozenAt, run.Chasers[0].Position);
+    }
+
+    [Fact]
+    public void The_shield_turns_a_fatal_crash_into_a_stop()
+    {
+        var run = TestMaps.Start(TestMaps.Room(), TestMaps.Calm, new EventBus());
+        run.AddSpecial(SpecialKind.Shield, run.Snake.Head + new Vector2(0f, 20f));
+
+        // Down onto the shield, then straight into the bottom wall.
+        TestMaps.Step(run, EscapeRun.ShieldSeconds - 1f, Down);
+
+        Assert.NotEqual(EscapePhase.Over, run.Phase);
+        Assert.True(run.IsStopped);
     }
 
     [Fact]

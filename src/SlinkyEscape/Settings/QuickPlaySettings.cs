@@ -88,9 +88,6 @@ public sealed class QuickPlaySettings
         return rules with
         {
             SnakeSpeed = rules.SnakeSpeed * speedFactor,
-
-            // Turning scales with speed, so the tightest circle keeps the same size.
-            TurnRate = rules.TurnRate * speedFactor,
             FoodGoal = FoodGoal,
             SpecialChance = Specials ? rules.SpecialChance : 0f,
             CrashesAreFatal = Crashes switch

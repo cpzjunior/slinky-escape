@@ -14,7 +14,7 @@ de propósito: quem nunca jogou deve fugir na primeira tentativa.
 | # | Fase | Ideia nova | Comida | Tempo-alvo | Estrelas para abrir |
 |---|---|---|---|---|---|
 | 1 | Sala de Estar | Só o dono, lento e atrasado. **Batidas só custam cauda** | 8 | 1:15 | 0 |
-| 2 | Cozinha | Piso engordurado (curvas lentas), bocas de fogão que acendem a cada 5 s. **Daqui em diante, batidas são fatais** | 10 | 1:25 | 1 |
+| 2 | Cozinha | Piso engordurado (não dá para virar nele), bocas de fogão que acendem a cada 5 s. **Daqui em diante, batidas são fatais** | 10 | 1:25 | 1 |
 | 3 | Quintal | Irrigadores que deixam todos lentos, roseiras, **o cachorro** | 12 | 1:35 | 3 |
 | 4 | A Rua | **Trânsito**: duas faixas, carros a 190 px/s | 12 | 1:40 | 5 |
 | 5 | Feira | **Seis pedestres** andando pelos corredores; dono e cachorro | 14 | 1:50 | 8 |
@@ -29,7 +29,7 @@ com `QuickPlaySettings.ToRules`, então uma fase nova aparece no jogo rápido au
 Algumas decisões não são sobre dificuldade, e sim sobre justiça:
 
 - **A comida nunca aparece num canto apertado.** Uma célula só é usada quando as oito vizinhas
-  estão livres: comida encostada na parede exigiria uma curva que a cobra não consegue fazer.
+  estão livres: comida encostada na parede levaria a cobra a um beco sem saída.
 - **Comida nova nunca aparece debaixo do nariz da cobra** (a menos de 110 px da cabeça), nem
   sobre o corpo, nem ao lado de um perseguidor.
 - **A cobra começa virada para a direita, com espaço à frente**, e a contagem dá três
@@ -37,6 +37,8 @@ Algumas decisões não são sobre dificuldade, e sim sobre justiça:
   cobra.
 - **Os perigos avisam antes:** a boca de fogão pisca antes de acender.
 - **Os itens especiais avisam antes de sumir:** eles piscam nos últimos dois segundos.
+- **Os itens especiais se explicam:** a introdução da fase mostra os quatro, com uma linha
+  cada, e comer um deles mostra o efeito numa faixa.
 
 ## Estrelas
 
@@ -92,7 +94,7 @@ A loja vende só visuais: 9 peles, 6 estampas, 7 chapéus, 6 estilos de olhos e 
 um item grátis por prateleira. Eles nunca mudam as regras, então comprar não deixa uma fase
 mais fácil, e os números de equilíbrio continuam valendo.
 
-O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 45 moedas
+O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 55 moedas
 por fuga considerando as seis fases (mais nas fases iniciais que ele repete atrás de
 estrelas, menos nas difíceis). Uma fuga, com os menus, leva cerca de um minuto, então a loja
 inteira leva umas **duas horas** de jogo.
@@ -105,16 +107,18 @@ o que o jogador comprou.
 ## Equilíbrio por simulação
 
 Como uma fuga é C# puro, `Core/Simulation/BalanceSimulator.cs` joga fugas inteiras com uma
-cobra do computador (`SnakeBot`) tão rápido quanto a CPU permite. O bot planeja uma rota até
-a comida mais próxima com uma busca em largura, evitando o corpo, os perseguidores, os carros
-e os pedestres, e a cada quadro "tateia" adiante algumas curvas possíveis, com o mesmo limite
-de curva do jogador. Três perfis representam jogadores diferentes:
+cobra do computador (`SnakeBot`) tão rápido quanto a CPU permite. A cada casa nova, o bot
+planeja uma rota até a comida mais próxima com uma busca em largura na grade de movimento,
+evitando os perseguidores, os carros, os pedestres e as casas do corpo que a cauda ainda não
+terá deixado, e dá o primeiro passo dela. Se esse passo não for seguro agora, ele vai para a
+vizinha segura com mais espaço livre atrás, para não se enrolar num beco sem saída. Ele joga
+com as mesmas regras do jogador. Três perfis representam jogadores diferentes:
 
-| Perfil | Reação | Olha adiante | Erro de direção | Gula |
+| Perfil | Viradas erradas | Distância dos perseguidores | Distância dos carros | Gula |
 |---|---|---|---|---|
-| Fraco | 0,30 s | 40 px | ±0,30 rad | Sai na hora |
-| Médio | 0,15 s | 50 px | ±0,12 rad | Sai na hora |
-| Forte | 0,07 s | 50 a 75 px | ±0,04 rad | Come 1 comida a mais |
+| Fraco | 6% das casas | Distância de captura | +20 px | Sai na hora |
+| Médio | 2% das casas | +15 px | +60 px | Sai na hora |
+| Forte | Nunca | +30 px | +100 px | Come 1 comida a mais |
 
 Metas: a primeira fase quase sempre vencível, até para o bot fraco; cada fase mais difícil
 que a anterior; a última ainda difícil para o bot forte, porque pessoas aprendem as fases e
@@ -124,12 +128,17 @@ Resultados com **200 fugas por fase e perfil** (taxa de fuga, média de estrelas
 
 | Fase | Fraco | Médio | Forte |
 |---|---|---|---|
-| Sala de Estar | 81% (1,60) | 94% (1,88) | 92% (1,85) |
-| Cozinha | 47% (0,94) | 60% (1,21) | 65% (1,30) |
-| Quintal | 18% (0,36) | 41% (0,82) | 55% (1,09) |
-| A Rua | 1% (0,02) | 17% (0,33) | 37% (0,70) |
-| Feira | 7% (0,13) | 20% (0,41) | 35% (0,71) |
-| O Esgoto | 3% (0,05) | 7% (0,14) | 23% (0,46) |
+| Sala de Estar | 81% (1,63) | 98% (1,96) | 93% (1,85) |
+| Cozinha | 24% (0,48) | 34% (0,69) | 41% (0,81) |
+| Quintal | 33% (0,63) | 63% (1,24) | 80% (1,58) |
+| A Rua | 35% (0,69) | 67% (1,33) | 76% (1,41) |
+| Feira | 6% (0,10) | 26% (0,48) | 55% (0,97) |
+| O Esgoto | 7% (0,15) | 33% (0,64) | 55% (1,00) |
+
+Os números das fases foram ajustados quando a cobra ainda se movia livremente e virava com
+limite. Com o movimento clássico em grade, os mesmos números dão esta curva: a cozinha virou
+a mais difícil das fases iniciais (no piso engordurado a cobra não vira de jeito nenhum), e o
+quintal e a rua ficaram mais fáceis.
 
 O que a simulação mudou durante o desenvolvimento:
 
@@ -143,6 +152,10 @@ O que a simulação mudou durante o desenvolvimento:
   resolveram as duas coisas.
 - No esgoto, a água só deixava a cobra lenta. Deixar todos lentos na água é mais justo e
   tornou a fase difícil em vez de impossível.
+- Nos testes de jogo, o movimento livre com limite de curva pareceu pouco responsivo no
+  teclado (duas teclas juntas podiam até mandar a cobra para o lado "errado" enquanto ela
+  terminava uma curva larga). O jogo passou para o movimento clássico em grade, com viradas
+  instantâneas e uma fila de viradas.
 
 A escuridão do esgoto não é simulada (o bot enxerga tudo), então, para as pessoas, essa fase
 é mais difícil do que a tabela diz, como uma fase secreta deve ser.

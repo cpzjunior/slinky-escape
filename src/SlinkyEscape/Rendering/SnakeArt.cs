@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using SlinkyEscape.Core.Shop;
-using NVector2 = System.Numerics.Vector2;
 
 namespace SlinkyEscape.Rendering;
 
@@ -94,21 +93,6 @@ public static class SnakeArt
 
         // Pastel: mixed with white so it is never harsh.
         return Color.Lerp(new Color(r, g, b), Color.White, 0.25f);
-    }
-
-    /// <summary>Converts the Core body to screen points.</summary>
-    /// <param name="segments">Segments in arena pixels.</param>
-    /// <param name="offset">Screen shake.</param>
-    /// <param name="buffer">Reused list that receives the points.</param>
-    public static List<Vector2> ToScreen(IReadOnlyList<NVector2> segments, Vector2 offset, List<Vector2> buffer)
-    {
-        buffer.Clear();
-        foreach (var segment in segments)
-        {
-            buffer.Add(ArenaLayout.ToScreen(segment) + offset);
-        }
-
-        return buffer;
     }
 
     private static void DrawPattern(Renderer renderer, SnakeLook look, IReadOnlyList<Vector2> segments, int i, float radius, Color color, float opacity)

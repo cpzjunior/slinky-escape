@@ -92,7 +92,7 @@ A legenda do mapa:
 | `T` | Móvel | Bloqueia todos; aparece como móvel, árvore ou barraca, conforme a fase |
 | `A` | Aquário | Bloqueia todos |
 | `.` | Chão | |
-| `~` | Escorregadio | A cobra vira mais devagar (`SlipperyTurnFactor`) |
+| `~` | Escorregadio | A cobra não consegue virar nele; desliza reto |
 | `^` | Perigo | Boca de fogão, roseira ou bueiro aberto; liga e desliga com `HazardPeriodSeconds` |
 | `w` | Irrigador / água | Deixa todos lentos enquanto está molhado (`SprinklerPeriodSeconds`) |
 | `=` | Rua | Cada linha com rua é uma faixa de trânsito; as faixas alternam de sentido |
@@ -142,8 +142,9 @@ embaixo e a porta (`E`) à direita.*
 
 1. Adicione um valor a `SpecialKind` (`Core/Pickups.cs`).
 2. Aplique o efeito em `EscapeRun.ApplySpecial`; para um efeito com duração, adicione um
-   cronômetro como `_pepper` e atualize-o em `UpdateTimers`.
-3. Desenhe-o em `ArenaArt.DrawSpecial` e adicione `special.{Kind}` e `special.{Kind}.eaten`.
+   cronômetro como `_shield` e atualize-o em `UpdateTimers`.
+3. Desenhe-o em `ArenaArt.DrawSpecial` e adicione `special.{Kind}`, `special.{Kind}.eaten` (a
+   faixa ao comer) e `special.{Kind}.help` (a linha dele na legenda da introdução da fase).
 4. Cubra com um teste em `EscapeTests` (veja
    `The_pepper_makes_the_snake_faster_for_a_while`).
 

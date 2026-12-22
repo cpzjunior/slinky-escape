@@ -4,7 +4,8 @@
 # 2. Movement and the chase
 
 This chapter follows one frame from the keyboard to the screen, then looks inside the rules:
-how the snake moves and grows, how collisions work and how the chasers decide where to go.
+how the snake moves square by square, how turns are read from the keys, how collisions work
+and how the chasers decide where to go.
 
 ## The life of a frame
 
@@ -15,119 +16,129 @@ escape:
 2. `SceneManager.Update` applies a pending scene switch, then updates the current scene.
 3. `EscapeScene.Update` asks the controller for a `SnakeCommand` and calls
    `EscapeRun.Update(deltaSeconds, command)`.
-4. The run moves everything, checks collisions and **publishes events** (`FoodEaten`,
-   `TailCut`, `EscapeEnded`...).
+4. The run queues the turn, makes the snake steps that are due, moves the chasers, cars and
+   pedestrians, checks collisions and **publishes events** (`FoodEaten`, `TailCut`,
+   `EscapeEnded`...).
 5. The scene's subscribers react: sounds, particles, floating "+1", the banner.
 6. `Draw` paints the arena, the snake, the chasers and the HUD on the virtual screen, which
    is then scaled to the window.
 
-The step is capped at 1/30 s (`EscapeRun.MaxStepSeconds`): after a hiccup (a window drag, a
-slow disk) the game slows down for a moment instead of teleporting the snake through a wall.
+A frame is capped at 1/30 s (`EscapeRun.MaxStepSeconds`): after a hiccup (a window drag, a
+slow disk) the game slows down for a moment instead of jumping ahead.
 
-## Commands: controllers say what they want
+## The snake moves on a grid
 
-```csharp
-public readonly record struct SnakeCommand(Vector2 Direction);
-```
+The snake is a classic snake: it moves one square at a time, in four directions, and turns
+at once. The squares belong to `MoveGrid`, which is twice as fine as the level map: every
+40-pixel map tile is 2 x 2 squares of 20 pixels, a grid of 64 x 32. The levels stay as they
+are, and a corridor two tiles wide is four squares wide, enough room to turn around.
 
-A controller only says **where it wants to go**. The keyboard builds the direction from the
-arrows, the mouse from the head to the cursor, the gamepad from the stick, and the bot from
-its route. The snake then turns toward that direction, never faster than
-`EscapeRules.TurnRate`. Every controller obeys the same limit, which is what makes the bot a
-fair stand-in for a player in the balance simulation.
+| Number | Value | Where |
+|---|---|---|
+| Square | 20 px | `MoveGrid.SquareSize` |
+| Speed | 160 px/s = 8 squares per second, a step every 0.125 s | `EscapeRules.SnakeSpeed` |
+| With the hot pepper | x 1.5 = 12 squares per second | `EscapeRun.PepperSpeedFactor` |
+| On wet tiles | x 0.6 = 4.8 squares per second | `EscapeRules.WetSpeedFactor` |
 
-## The snake is a trail
+`EscapeRun` adds up the frame time; whenever it passes `StepSeconds` (square size / speed),
+the snake makes one step:
 
-The head always moves forward. Each step it turns toward the wanted angle by at most
-`TurnRate x dt`, the short way round (`Geometry.WrapAngle` keeps angles in -π..π), then
-moves `speed x dt` pixels.
+1. take the next queued turn, if there is one;
+2. look at the square ahead: the open exit means escape; a wall, active hazard, closed exit
+   or the body means a crash;
+3. otherwise move: `Snake.Step` puts the head on the new square, the old head square becomes
+   the first body square, and the last body square is dropped;
+4. eat what is on the new square.
 
-The body is **not** a list of segments that chase each other: that would cut corners and
-slowly straighten out. Instead, `Snake` keeps the path the head took (the *trail*, one point
-every 2 pixels) and places a segment every 14 pixels along it (`Snake.SegmentSpacing`). The
-body therefore lies exactly where the head has been, like a train on its rails.
+`Snake` keeps the squares, head first. Growing only raises `SegmentCount`: the tail stays
+still for that many steps. Shrinking and cutting drop squares from the tail, never below
+`Snake.MinSegments` (3). The snake starts **curled up** on its first square and unrolls
+behind the head during the first steps, so it never starts inside a wall.
 
-- **Growing** only raises `SegmentCount`. The trail stops being trimmed, the tail waits and
-  the new segments appear as the head moves on.
-- **Shrinking** (the pill, a bump) and **cutting** (a stepped-on tail) lower the count and
-  trim the trail. Never below `Snake.MinSegments` (3).
+Two details from classic snake:
 
-### The turning radius, in numbers
+- **The head may follow the tail closely.** When the tail is about to move, its square counts
+  as free (`Snake.Occupies(square, ignoreMovingTail: true)`).
+- **It glides on screen.** The rules only know whole squares, but the drawing slides every
+  square from where it was to where it is (`Snake.Interpolate`, with
+  `EscapeRun.StepProgress` from 0 to 1). It looks smooth and plays exactly.
 
-A snake that turns at full rate draws a circle of radius `speed / turnRate`:
+## Reading the keys
 
-| Situation | Speed | Turn rate | Radius |
-|---|---|---|---|
-| Normal | 160 px/s | 4.6 rad/s | 160 / 4.6 ≈ 35 px |
-| Living room | 150 px/s | 4.6 rad/s | ≈ 33 px |
-| Ice cube | 160 x 0.6 = 96 px/s | 4.6 x 1.25 = 5.75 rad/s | ≈ 17 px |
+A controller only says **where it wants to go** (`SnakeCommand`, any vector). The run turns
+that wish into one of the four directions with `MoveGrid.Quantize` and queues it.
 
-A cell is 40 px. That is why corridors are at least two cells wide and why food never
-appears in a cell that touches a wall: a U-turn needs about 70 px plus the head.
+The interesting case is two keys at once. Going down, the player presses left + up. "Up" is
+impossible (it would bite the neck) and "keep going down" would ignore the keys. The only
+choice that turns the snake at once is the axis **across** the movement: left. So
+`Quantize` always prefers the perpendicular axis for a diagonal; a mouse or stick that
+points clearly to one side (one axis more than 2.5 times the other) gets that axis instead.
 
-### Why the neck never bites the head
+Two more rules make fast fingers work:
 
-The two segments right behind the head (`Snake.NeckSegments`) are ignored when checking
-whether the snake bit itself. Is that safe? On a circle of radius `r`, two points that are
-`s` apart along the curve are `2r · sin(s / 2r)` apart in a straight line. The third segment
-is 42 px behind the head along the trail. In the tightest turn (the ice cube, `r` ≈ 17 px):
+- **A queue of turns.** Up to two turns wait for the next steps (`MaxQueuedTurns`), so
+  "up, left" pressed between two steps does both, one per step.
+- **No way back.** A turn back the way the snake came would bite the neck, so it is ignored,
+  as is pressing the direction it already goes.
 
-`2 x 17 x sin(42 / 34) ≈ 32 px`, more than the 21 px of head radius plus body radius.
-
-So the head cannot touch it by turning, and only a real loop (a long snake going round)
-can bite. `SnakeTests.The_neck_never_counts_as_touching_the_head` checks it.
+The keyboard holds a direction as long as the key is down, so the same command arrives every
+frame; only a change becomes a new turn.
 
 ## Collisions
 
-Everything is a circle (head, body segments, chasers, pedestrians, food) or an
-axis-aligned rectangle (cells, cars).
+Two kinds of things meet the snake:
 
-- **Circle against circle:** the distance between centers is below the sum of the radii.
-- **Circle against rectangle:** clamp the center into the rectangle to get its closest point
-  (`Geometry.ClosestPointOnRect`); compare that distance with the radius.
+- **Things on the grid** (walls, furniture, hazards, the exit, food, the body) are checked
+  square by square when the snake steps: is the next square free?
+- **Things that move freely** (chasers, cars, pedestrians) are circles and rectangles,
+  checked every frame against the center of the head and body squares, with a 9-pixel
+  radius.
 
-### Are sub-steps needed?
+Circle against circle: the distance between centers is below the sum of the radii. Circle
+against rectangle: clamp the center into the rectangle to get its closest point
+(`Geometry.ClosestPointOnRect`) and compare that distance with the radius.
 
-An object that moves farther than a collider's radius in one step can jump through it
-("tunneling"). The fastest snake is `160 x 1.45` (pepper) `x 1.2` (fast quick play) ≈
-278 px/s. With the step capped at 1/30 s that is 9.3 px per step, less than the 11 px of the
-head's radius. Cars at 210 px/s move 7 px, less than half their 30 px width. So one step per
-frame is enough, and `EscapeRun` does not need sub-steps.
+### Why nothing can be skipped
+
+The snake jumps a whole square per step, but every square it enters is checked before it
+moves, so it can never jump over a wall. Moving things are checked every frame: cars at
+210 px/s move 7 px per capped frame, less than half their 30 px width, so they cannot pass
+through the snake between two checks. No sub-steps are needed.
 
 ### What a crash does
 
 `EscapeRules.CrashesAreFatal` decides:
 
 - **Fatal** (from the kitchen on): the escape ends with `EndCause.Crashed`.
-- **Forgiving** (the living room): the snake **bounces**, loses `CrashPenaltySegments` (3)
-  and one food, and blinks for 1.2 s, during which crashes and tail cuts are ignored.
+- **Forgiving** (the living room): the snake **stops**, loses `CrashPenaltySegments` (3) and
+  one food, and blinks for 1.2 s, during which crashes and tail cuts are ignored. A "?" over
+  the head shows that it waits: any free direction starts it again (`EscapeRun.IsStopped`).
 
-The bounce mirrors the heading on the obstacle, like a ball off a wall:
+The **shield** turns any crash into a harmless stop, without losing anything, for 5 s.
 
-```
-reflected = d - 2 (d · n) n
-```
+### Greasy floor
 
-`d` is the direction of the snake and `n` the unit vector from the contact point to the
-head. Walls push back even while blinking: no blinking snake goes through a sofa.
+On a slippery tile the snake **cannot turn**: queued turns wait until it slides off. It is
+easy to see and to plan for, and it fits a kitchen floor.
 
 ## The chasers
 
 A `Chaser` is a small state machine (`ChaserState`): **Waiting** until the stage's wake-up
 delay, then **Chasing**; the dog switches to **Resting** every few seconds; the bell sends
-everyone to **Distracted**.
+everyone to **Distracted**. The ice cube freezes them (`Chaser.Freeze`): a frozen chaser does
+not move, catch or step on the tail.
 
 ### Planning a route: A*
 
-The level is a grid, so routes are planned on cells with A* (`Core/Arena/Pathfinder.cs`). It
-explores cells in order of *distance walked so far + straight-line guess of what is left*,
-so it heads toward the goal first and spreads out only around obstacles. Diagonal moves cost
-√2 and may not squeeze between two blocked corners. The guess ("octile distance") never
-overestimates, so the route is always the shortest.
+The level is a grid, so routes are planned on map tiles with A* (`Core/Arena/Pathfinder.cs`).
+It explores tiles in order of *distance walked so far + straight-line guess of what is
+left*, so it heads toward the goal first and spreads out only around obstacles. Diagonal
+moves cost √2 and may not squeeze between two blocked corners. The guess ("octile
+distance") never overestimates, so the route is always the shortest.
 
-A route from cell to cell zigzags, so the chaser looks ahead along it and walks straight to
-the **farthest cell it can see** (`Pathfinder.HasClearLine`). The result looks like someone
-walking around the furniture, not a robot on a grid.
+A route from tile to tile zigzags, so the chaser looks ahead along it and walks straight to
+the **farthest tile it can see** (`Pathfinder.HasClearLine`). It looks like someone walking
+around the furniture, not a robot on a grid.
 
 ### Reaction time and aim: what keeps it beatable
 

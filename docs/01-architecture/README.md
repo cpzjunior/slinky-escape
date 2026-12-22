@@ -53,7 +53,7 @@ Why it matters:
 | Folder | What lives there | Business-app equivalent |
 |---|---|---|
 | `Core/` | `EscapeRun`, `Snake`, `EscapeRules`, scoring, pickups, traffic, geometry | Domain |
-| `Core/Arena/` | `StageMap` (the grid parsed from text) and `Pathfinder` (A*) | Domain |
+| `Core/Arena/` | `StageMap` (the map parsed from text), `MoveGrid` (the squares the snake moves on) and `Pathfinder` (A*) | Domain |
 | `Core/Chasers/` | Chaser personalities (`ChaserCatalog`) and their brain (`Chaser`) | Domain services |
 | `Core/Controllers/` | The controller interface and the computer snake (`SnakeBot`) | Domain services |
 | `Core/Stages/` | The stage catalog and the story progress (stars, records) | Domain (another aggregate) |
@@ -107,7 +107,7 @@ clearer.
 | State machine | `Scenes/SceneManager.cs`, `EscapePhase`, `ChaserState` | One state at a time; transitions are explicit |
 | Observer / event bus | `Core/Events/` | Publishers don't know their listeners |
 | Strategy | `ISnakeController`: keyboard, mouse, gamepad, bot | Same interface, interchangeable behaviors |
-| Command | `SnakeCommand` | Controllers say where they want to go; the rules decide how fast it can turn |
+| Command | `SnakeCommand` | Controllers say where they want to go; the rules turn it into one of four directions and queue it |
 | Composition root | `SlinkyEscapeGame.LoadContent` | All services are created in one place |
 | Value objects / records | `EscapeRules`, `EscapeResult`, `ChaserProfile`, `SnakeLook` | Immutable data, changed with `with` |
 | Data-driven rules | `StageCatalog`, `ChaserCatalog`, `ShopCatalog` | New variants are new data, not new code paths |

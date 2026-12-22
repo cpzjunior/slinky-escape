@@ -94,7 +94,7 @@ public class LocalizationTests
             keys.AddRange(new[] { $"stage.{stage}", $"stage.{stage}.description", $"stage.{stage}.help", $"intro.{stage}", $"outro.{stage}" });
         }
 
-        keys.AddRange(Enum.GetValues<SpecialKind>().SelectMany(kind => new[] { $"special.{kind}", $"special.{kind}.eaten" }));
+        keys.AddRange(Enum.GetValues<SpecialKind>().SelectMany(kind => new[] { $"special.{kind}", $"special.{kind}.eaten", $"special.{kind}.help" }));
         keys.AddRange(Enum.GetValues<ChaserKind>().SelectMany(kind => new[] { $"escape.woke.{kind}", $"result.caught.{kind}" }));
         keys.AddRange(Enum.GetValues<CrashCause>().Select(cause => $"result.crash.{cause}"));
         keys.AddRange(Enum.GetValues<SnakeSpeed>().Select(speed => $"speed.{speed}"));

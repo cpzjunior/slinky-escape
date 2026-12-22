@@ -88,7 +88,7 @@ The map legend:
 | `T` | Furniture | Blocks everyone; drawn as furniture, trees or stalls depending on the stage |
 | `A` | Aquarium | Blocks everyone |
 | `.` | Floor | |
-| `~` | Slippery | The snake turns slower (`SlipperyTurnFactor`) |
+| `~` | Slippery | The snake cannot turn on it; it slides straight on |
 | `^` | Hazard | Burner, rose bush or open drain; blinks on and off with `HazardPeriodSeconds` |
 | `w` | Sprinkler / water | Slows everyone while wet (`SprinklerPeriodSeconds`) |
 | `=` | Road | Every row with road is a traffic lane; lanes alternate direction |
@@ -135,8 +135,9 @@ at the bottom and the door (`E`) on the right.*
 
 1. Add a value to `SpecialKind` (`Core/Pickups.cs`).
 2. Apply its effect in `EscapeRun.ApplySpecial`; for a timed effect, add a timer like
-   `_pepper` and tick it in `UpdateTimers`.
-3. Draw it in `ArenaArt.DrawSpecial` and add `special.{Kind}` and `special.{Kind}.eaten`.
+   `_shield` and tick it in `UpdateTimers`.
+3. Draw it in `ArenaArt.DrawSpecial` and add `special.{Kind}`, `special.{Kind}.eaten` (the
+   banner when eaten) and `special.{Kind}.help` (its line in the stage intro legend).
 4. Cover it with a test in `EscapeTests` (see `The_pepper_makes_the_snake_faster_for_a_while`).
 
 ## Add a cosmetic

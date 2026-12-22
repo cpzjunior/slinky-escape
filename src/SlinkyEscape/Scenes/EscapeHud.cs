@@ -15,6 +15,8 @@ public static class EscapeHud
     private const float MeterLeft = 330f;
     private const float MeterWidth = 360f;
 
+    private static float _spacing = 125f;
+
     /// <summary>Draws the HUD.</summary>
     /// <param name="renderer">Where to draw.</param>
     /// <param name="text">Translations.</param>
@@ -74,9 +76,14 @@ public static class EscapeHud
 
     private static void DrawEffects(Renderer renderer, Localizer text, EscapeRun run)
     {
-        var x = 930f;
+        // Up to three effects fit with their names; a fourth squeezes them together.
+        var active = (run.PepperSecondsLeft > 0f ? 1 : 0) + (run.IceSecondsLeft > 0f ? 1 : 0)
+            + (run.ShieldSecondsLeft > 0f ? 1 : 0) + (run.BellSecondsLeft > 0f ? 1 : 0);
+        _spacing = active > 3 ? 94f : 125f;
+        var x = 900f;
         DrawEffect(renderer, text, ref x, SpecialKind.Pepper, run.PepperSecondsLeft, EscapeRun.PepperSeconds);
         DrawEffect(renderer, text, ref x, SpecialKind.Ice, run.IceSecondsLeft, EscapeRun.IceSeconds);
+        DrawEffect(renderer, text, ref x, SpecialKind.Shield, run.ShieldSecondsLeft, EscapeRun.ShieldSeconds);
         DrawEffect(renderer, text, ref x, SpecialKind.Bell, run.BellSecondsLeft, EscapeRun.BellSeconds);
     }
 
@@ -88,9 +95,14 @@ public static class EscapeHud
         }
 
         ArenaArt.DrawSpecial(renderer, new Vector2(x + 16f, 30f), kind, 1.1f);
-        renderer.FillRect(x, 54f, 116f, 8f, renderer.Theme.Line);
-        renderer.FillRect(x, 54f, 116f * Math.Clamp(left / total, 0f, 1f), 8f, renderer.Theme.Accent);
-        renderer.DrawText(renderer.UiFont, text.Get($"special.{kind}"), new Vector2(x + 36f, 20f), renderer.Theme.Text, TextAlign.Left, 0.42f);
-        x += 130f;
+        var bar = _spacing - 14f;
+        renderer.FillRect(x, 54f, bar, 8f, renderer.Theme.Line);
+        renderer.FillRect(x, 54f, bar * Math.Clamp(left / total, 0f, 1f), 8f, renderer.Theme.Accent);
+        if (_spacing > 100f)
+        {
+            renderer.DrawText(renderer.UiFont, text.Get($"special.{kind}"), new Vector2(x + 36f, 20f), renderer.Theme.Text, TextAlign.Left, 0.42f);
+        }
+
+        x += _spacing;
     }
 }

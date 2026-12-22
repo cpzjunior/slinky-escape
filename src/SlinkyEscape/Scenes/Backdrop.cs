@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using SlinkyEscape.Core;
+using SlinkyEscape.Core.Arena;
 using SlinkyEscape.Core.Shop;
 using SlinkyEscape.Rendering;
 using NVector2 = System.Numerics.Vector2;
@@ -10,18 +11,19 @@ namespace SlinkyEscape.Scenes;
 
 /// <summary>
 /// Dim "attract mode" behind the menus: a faint floor and a snake wandering around. It is the
-/// same <see cref="Snake"/> the game uses, steered toward a point that drifts slowly.
+/// same <see cref="Snake"/> the game uses, stepping toward a point that drifts slowly.
 /// </summary>
 public sealed class Backdrop
 {
-    private const float Speed = 120f;
-    private const float TurnRate = 2.4f;
+    private const float StepSeconds = 0.16f;
 
     private readonly Snake _snake;
+    private readonly List<NVector2> _sliding = new();
     private readonly List<Vector2> _points = new();
     private readonly int _width;
     private readonly int _height;
     private float _time;
+    private float _stepTimer;
 
     /// <summary>Creates the backdrop for a screen size.</summary>
     /// <param name="width">Virtual screen width.</param>
@@ -30,7 +32,7 @@ public sealed class Backdrop
     {
         _width = width;
         _height = height;
-        _snake = new Snake(new NVector2(width * 0.2f, height * 0.75f), 0f, 26);
+        _snake = new Snake(MoveGrid.Of(new NVector2(width * 0.2f, height * 0.75f)), Direction.Right, 26);
     }
 
     /// <summary>Moves the decorative snake.</summary>
@@ -39,11 +41,25 @@ public sealed class Backdrop
     {
         _time += deltaSeconds;
 
-        // A target that traces a slow figure-eight keeps the snake curving, never stuck.
+        _stepTimer += MathF.Min(deltaSeconds, 1f / 30f);
+        if (_stepTimer < StepSeconds)
+        {
+            return;
+        }
+
+        _stepTimer -= StepSeconds;
+
+        // A target that traces a slow figure-eight keeps the snake turning, never stuck.
         var target = new NVector2(
             _width / 2f + MathF.Sin(_time * 0.23f) * _width * 0.38f,
             _height / 2f + MathF.Sin(_time * 0.41f) * _height * 0.34f);
-        _snake.Advance(Geometry.AngleOf(target - _snake.Head), Speed, TurnRate, MathF.Min(deltaSeconds, 1f / 30f));
+        var wanted = MoveGrid.Quantize(target - _snake.Head, _snake.Direction) ?? _snake.Direction;
+        if (wanted == MoveGrid.Opposite(_snake.Direction))
+        {
+            wanted = _snake.Direction;
+        }
+
+        _snake.Step(wanted);
     }
 
     /// <summary>Draws the faint floor and the snake.</summary>
@@ -62,13 +78,14 @@ public sealed class Backdrop
             renderer.FillRect(0f, y, _width, 2f, line);
         }
 
+        _snake.Interpolate(_stepTimer / StepSeconds, _sliding);
         _points.Clear();
-        foreach (var segment in _snake.Segments)
+        for (var i = 1; i < _sliding.Count; i++)
         {
-            _points.Add(new Vector2(segment.X, segment.Y));
+            _points.Add(new Vector2(_sliding[i].X, _sliding[i].Y));
         }
 
-        var head = new Vector2(_snake.Head.X, _snake.Head.Y);
+        var head = new Vector2(_sliding[0].X, _sliding[0].Y);
         SnakeArt.Draw(renderer, head, _snake.Heading, _points, look, _time, 0.22f, 1.3f);
     }
 }
