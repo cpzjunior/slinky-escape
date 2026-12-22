@@ -132,29 +132,50 @@ public static class ArenaArt
     /// <param name="scale">Size multiplier.</param>
     public static void DrawFood(Renderer renderer, Vector2 center, int variant, float scale)
     {
+        // A shadow and a dark outline (the same shape, a little bigger) keep every food visible
+        // on every floor: a cookie on a wooden floor is brown on brown.
+        const float outline = 2.5f;
+        var dark = new Color(48, 28, 20);
+        renderer.FillCircle(center + new Vector2(0f, 5f) * scale, 12f * scale, Color.Black * 0.25f);
         switch (variant % 4)
         {
             case 0: // A cookie with chocolate chips.
-                renderer.FillCircle(center, 10f * scale, new Color(196, 140, 80));
+                renderer.FillCircle(center, (10f + outline) * scale, dark);
+                renderer.FillCircle(center, 10f * scale, new Color(226, 174, 108));
                 renderer.FillCircle(center + new Vector2(-3f, -3f) * scale, 2f * scale, new Color(80, 50, 30));
                 renderer.FillCircle(center + new Vector2(4f, 1f) * scale, 2f * scale, new Color(80, 50, 30));
                 renderer.FillCircle(center + new Vector2(-1f, 5f) * scale, 2f * scale, new Color(80, 50, 30));
                 break;
             case 1: // A sausage.
-                renderer.FillRotatedRect(center, new Vector2(16f, 9f) * scale, 0.5f, new Color(210, 110, 100));
-                renderer.FillCircle(center + new Vector2(-7f, -3.8f) * scale, 4.5f * scale, new Color(210, 110, 100));
-                renderer.FillCircle(center + new Vector2(7f, 3.8f) * scale, 4.5f * scale, new Color(210, 110, 100));
+                DrawSausage(renderer, center, scale, outline, dark);
+                DrawSausage(renderer, center, scale, 0f, new Color(236, 112, 98));
                 break;
             case 2: // A fried egg.
+                renderer.FillCircle(center, (10f + outline) * scale, dark);
                 renderer.FillCircle(center, 10f * scale, new Color(250, 250, 245));
                 renderer.FillCircle(center + new Vector2(1f, -1f) * scale, 4.5f * scale, new Color(250, 190, 40));
                 break;
             default: // A little fish.
-                renderer.FillCircle(center, 7f * scale, new Color(250, 150, 60));
-                renderer.FillRotatedRect(center + new Vector2(-9f, 0f) * scale, new Vector2(7f, 7f) * scale, MathF.PI / 4f, new Color(250, 150, 60));
+                DrawFish(renderer, center, scale, outline, dark);
+                DrawFish(renderer, center, scale, 0f, new Color(250, 150, 60));
                 renderer.FillCircle(center + new Vector2(3f, -2f) * scale, 1.5f * scale, new Color(30, 30, 30));
                 break;
         }
+    }
+
+    /// <summary>The shape of a sausage in one color, grown by some pixels to draw its outline.</summary>
+    private static void DrawSausage(Renderer renderer, Vector2 center, float scale, float grow, Color color)
+    {
+        renderer.FillRotatedRect(center, new Vector2(16f, 9f + grow * 2f) * scale, 0.5f, color);
+        renderer.FillCircle(center + new Vector2(-7f, -3.8f) * scale, (4.5f + grow) * scale, color);
+        renderer.FillCircle(center + new Vector2(7f, 3.8f) * scale, (4.5f + grow) * scale, color);
+    }
+
+    /// <summary>The shape of a little fish in one color, grown by some pixels to draw its outline.</summary>
+    private static void DrawFish(Renderer renderer, Vector2 center, float scale, float grow, Color color)
+    {
+        renderer.FillCircle(center, (7f + grow) * scale, color);
+        renderer.FillRotatedRect(center + new Vector2(-9f, 0f) * scale, new Vector2(7f + grow * 2f, 7f + grow * 2f) * scale, MathF.PI / 4f, color);
     }
 
     /// <summary>Draws a special item.</summary>
@@ -268,6 +289,18 @@ public static class ArenaArt
         }
     }
 
+    /// <summary>A small flashlight in the hand of a chaser.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="center">Center of the chaser on the screen.</param>
+    /// <param name="angle">Where the flashlight points, in radians.</param>
+    public static void DrawFlashlight(Renderer renderer, Vector2 center, float angle)
+    {
+        var forward = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+        var hand = center + forward * 13f + new Vector2(-forward.Y, forward.X) * 9f;
+        renderer.FillRotatedRect(hand, new Vector2(12f, 5f), angle, new Color(50, 50, 60));
+        renderer.FillCircle(hand + forward * 7f, 4f, new Color(255, 240, 170));
+    }
+
     /// <summary>A person seen from above: shoulders, swinging arms and a head.</summary>
     private static void DrawPerson(Renderer renderer, Vector2 center, Vector2 facing, Color shirt, Color hair, float swing, bool moving)
     {
@@ -327,6 +360,128 @@ public static class ArenaArt
         }
     }
 
+    /// <summary>
+    /// One tile of the terrarium, the dry glass box the snake lives in: sand, a few things to
+    /// climb and hide under, a small water bowl and glass on the outer sides. The lid is slid
+    /// over the left end, which leaves the rest open.
+    /// </summary>
+    private static void DrawTerrarium(Renderer renderer, StageMap map, Cell cell, Rectangle bounds, float time)
+    {
+        bool IsInside(int columns, int rows) =>
+            map.TileAt(new Cell(cell.Column + columns, cell.Row + rows)) == Tile.Terrarium;
+
+        // Position inside the box, counted from its top-left corner, so any size gets variety.
+        var column = 0;
+        while (IsInside(-column - 1, 0))
+        {
+            column++;
+        }
+
+        var row = 0;
+        while (IsInside(0, -row - 1))
+        {
+            row++;
+        }
+
+        var center = new Vector2(bounds.Center.X, bounds.Center.Y);
+        renderer.FillRect(bounds, new Color(214, 184, 130));
+        renderer.FillCircle(center + new Vector2(-12f, 9f), 1.5f, new Color(176, 144, 94));
+        renderer.FillCircle(center + new Vector2(9f, -13f), 1.5f, new Color(176, 144, 94));
+        renderer.FillCircle(center + new Vector2(14f, 12f), 1.5f, new Color(238, 214, 168));
+
+        switch ((column + row * 3) % 6)
+        {
+            case 1:
+                DrawBranch(renderer, center);
+                break;
+            case 2:
+                // The only water in the box.
+                renderer.FillCircle(center, 13f, new Color(120, 104, 92));
+                renderer.FillCircle(center, 10f, new Color(96, 168, 206));
+                renderer.FillCircle(center + new Vector2(-3f, -3f), 2.5f, Color.White * 0.6f);
+                break;
+            case 4:
+                renderer.FillCircle(center + new Vector2(2f, 4f), 14f, Color.Black * 0.2f);
+                renderer.FillCircle(center + new Vector2(-3f, 1f), 13f, new Color(136, 130, 124));
+                renderer.FillCircle(center + new Vector2(8f, 3f), 9f, new Color(120, 114, 110));
+                renderer.FillCircle(center + new Vector2(-6f, -3f), 6f, new Color(164, 158, 150));
+                break;
+            default:
+                DrawFern(renderer, center, MathF.Sin(time * 1.2f + column) * 0.05f);
+                break;
+        }
+
+        if (column == 0)
+        {
+            DrawTerrariumLid(renderer, bounds);
+        }
+
+        DrawTerrariumGlass(renderer, bounds, !IsInside(-1, 0), !IsInside(0, -1), !IsInside(1, 0), !IsInside(0, 1));
+    }
+
+    /// <summary>A dry branch lying on the sand, with one twig.</summary>
+    private static void DrawBranch(Renderer renderer, Vector2 center)
+    {
+        var bark = new Color(112, 76, 46);
+        renderer.DrawLine(center + new Vector2(-16f, 11f), center + new Vector2(17f, -9f), 6f, bark);
+        renderer.DrawLine(center + new Vector2(2f, 0f), center + new Vector2(8f, 13f), 4f, bark);
+        renderer.DrawLine(center + new Vector2(-13f, 8f), center + new Vector2(14f, -9f), 2f, new Color(150, 108, 70));
+    }
+
+    /// <summary>A small plant: leaves around a center, swaying a little.</summary>
+    private static void DrawFern(Renderer renderer, Vector2 center, float sway)
+    {
+        const int leaves = 7;
+        for (var i = 0; i < leaves; i++)
+        {
+            var angle = i * MathF.Tau / leaves + sway;
+            var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            var green = i % 2 == 0 ? new Color(74, 134, 62) : new Color(98, 160, 78);
+            renderer.FillRotatedRect(center + direction * 8f, new Vector2(15f, 5f), angle, green);
+        }
+
+        renderer.FillCircle(center, 3.5f, new Color(52, 100, 46));
+    }
+
+    /// <summary>The mesh lid, pushed to one end of the box: this is how the snake got out.</summary>
+    private static void DrawTerrariumLid(Renderer renderer, Rectangle bounds)
+    {
+        renderer.FillRect(bounds, new Color(40, 44, 48) * 0.35f);
+        for (var offset = 5; offset < bounds.Width; offset += 7)
+        {
+            renderer.FillRect(bounds.X + offset, bounds.Y, 1f, bounds.Height, new Color(30, 34, 38) * 0.5f);
+            renderer.FillRect(bounds.X, bounds.Y + offset, bounds.Width, 1f, new Color(30, 34, 38) * 0.5f);
+        }
+
+        renderer.FillRect(bounds.Right - 3f, bounds.Y, 3f, bounds.Height, new Color(60, 64, 70));
+    }
+
+    /// <summary>Glass on the sides of the tile that are the outside of the box.</summary>
+    private static void DrawTerrariumGlass(Renderer renderer, Rectangle bounds, bool left, bool top, bool right, bool bottom)
+    {
+        const float thickness = 3f;
+        var glass = new Color(206, 232, 236);
+        if (left)
+        {
+            renderer.FillRect(bounds.X, bounds.Y, thickness, bounds.Height, glass);
+        }
+
+        if (top)
+        {
+            renderer.FillRect(bounds.X, bounds.Y, bounds.Width, thickness, glass);
+        }
+
+        if (right)
+        {
+            renderer.FillRect(bounds.Right - thickness, bounds.Y, thickness, bounds.Height, glass);
+        }
+
+        if (bottom)
+        {
+            renderer.FillRect(bounds.X, bounds.Bottom - thickness, bounds.Width, thickness, glass);
+        }
+    }
+
     private static void DrawTile(Renderer renderer, EscapeRun run, StageId stage, StagePalette palette, Tile tile, Cell cell, Rectangle bounds, float time)
     {
         var checker = (cell.Column + cell.Row) % 2 == 0;
@@ -347,11 +502,8 @@ public static class ArenaArt
                 renderer.FillRect(bounds, floor);
                 DrawFurniture(renderer, stage, palette, bounds, cell);
                 break;
-            case Tile.Aquarium:
-                renderer.FillRect(bounds, new Color(80, 150, 200));
-                renderer.FillRect(bounds.X, bounds.Y, bounds.Width, 3, new Color(200, 230, 250));
-                var bubble = (time * 20f + cell.Column * 13f) % bounds.Height;
-                renderer.FillCircle(new Vector2(bounds.Center.X, bounds.Bottom - bubble), 3f, Color.White * 0.6f);
+            case Tile.Terrarium:
+                DrawTerrarium(renderer, run.Map, cell, bounds, time);
                 break;
             case Tile.Slippery:
                 renderer.FillRect(bounds, floor);

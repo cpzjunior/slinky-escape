@@ -8,13 +8,19 @@ namespace SlinkyEscape.Scenes;
 
 /// <summary>
 /// The story map: one row per stage with its stars, a panel describing the highlighted stage,
-/// and the reset option. Locked stages show how many stars they need; the secret one stays a
-/// mystery until it opens.
+/// and the reset option. Locked stages show how many stars they need; the secret one shows its
+/// name, but not what waits there until it opens.
 /// </summary>
 public sealed class StoryScene : Scene
 {
     private const float MenuTop = 130f;
     private const float RowHeight = 56f;
+
+    /// <summary>Width of a stage row.</summary>
+    internal const float RowWidth = 640f;
+
+    /// <summary>Text size of a stage row.</summary>
+    internal const float RowTextScale = 0.8f;
     private const float ConfirmSeconds = 3f;
 
     private readonly IScene _back;
@@ -28,7 +34,7 @@ public sealed class StoryScene : Scene
         : base(services)
     {
         _back = back;
-        _menu = new Menu { CenterX = 400f, Top = MenuTop, Width = 640f, RowHeight = RowHeight, TextScale = 0.8f, OnBack = GoBack };
+        _menu = new Menu { CenterX = 400f, Top = MenuTop, Width = RowWidth, RowHeight = RowHeight, TextScale = RowTextScale, OnBack = GoBack };
 
         foreach (var stage in StageCatalog.All)
         {
@@ -119,7 +125,7 @@ public sealed class StoryScene : Scene
         renderer.DrawText(font, StageName(stage.Id), new Vector2(centerX, 220f), theme.Accent, TextAlign.Center, 0.9f);
         if (!Services.Story.IsUnlocked(stage.Id))
         {
-            var text = stage.IsSecret ? Text.Get("story.secret.help") : Text.Format("story.locked.help", stage.StarsToUnlock);
+            var text = stage.IsSecret ? Text.Get("story.secret.help") : Text.Format(StarsKey("story.locked.help", stage.StarsToUnlock), stage.StarsToUnlock);
             renderer.DrawWrapped(font, text, centerX, 280f, 380f, theme.TextDim, 0.7f);
             return;
         }
@@ -137,16 +143,23 @@ public sealed class StoryScene : Scene
         }
     }
 
-    /// <summary>Name of a stage, or "???" for the secret stage while it is locked.</summary>
-    private string StageName(StageId id)
-    {
-        var definition = StageCatalog.Get(id);
-        return definition.IsSecret && !Services.Story.IsUnlocked(id) ? "???" : Text.Get($"stage.{id}");
-    }
+    /// <summary>Name of a stage. Locked stages show theirs too, so the player knows what comes next.</summary>
+    private string StageName(StageId id) => Text.Get($"stage.{id}");
 
     /// <summary>Right-hand text of a stage row: the stars it needs, if locked.</summary>
-    private string? StageStatus(StageId id) =>
-        Services.Story.IsUnlocked(id) ? null : Text.Format("story.needs", StageCatalog.Get(id).StarsToUnlock);
+    private string? StageStatus(StageId id)
+    {
+        var needed = StageCatalog.Get(id).StarsToUnlock;
+        return Services.Story.IsUnlocked(id) ? null : Text.Format(StarsKey("story.needs", needed), needed);
+    }
+
+    /// <summary>
+    /// Key of a text with a number of stars. "1 star" is a text of its own (<c>.one</c>): all
+    /// five languages change the noun, and some change the rest of the sentence too.
+    /// </summary>
+    /// <param name="key">Key of the plural text.</param>
+    /// <param name="stars">How many stars.</param>
+    internal static string StarsKey(string key, int stars) => stars == 1 ? key + ".one" : key;
 
     /// <summary>Opens a stage: its story intro first, then the escape.</summary>
     private void Open(StageId id) => Services.Scenes.Switch(new StageIntroScene(Services, id, this));

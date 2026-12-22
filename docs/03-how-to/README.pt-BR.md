@@ -72,6 +72,12 @@ dicas) são desenhados com `Renderer.DrawWrapped`, que os quebra em linhas.
    `ButtonItem`).
 4. Adicione o rótulo à tabela de textos e gere de novo.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-091718.png" alt="Opções"><br><sub>Opções</sub></td>
+</tr>
+</table>
+
 ## Adicionar uma fase
 
 Uma fase é um dado em `Core/Stages/StageCatalog.cs`:
@@ -90,7 +96,7 @@ A legenda do mapa:
 |---|---|---|
 | `#` | Parede | Bloqueia todos. A borda inteira precisa ser parede ou saída |
 | `T` | Móvel | Bloqueia todos; aparece como móvel, árvore ou barraca, conforme a fase |
-| `A` | Aquário | Bloqueia todos |
+| `A` | Terrário | Bloqueia todos |
 | `.` | Chão | |
 | `~` | Escorregadio | A cobra não consegue virar nele; desliza reto |
 | `^` | Perigo | Boca de fogão, roseira ou bueiro aberto; liga e desliga com `HazardPeriodSeconds` |
@@ -124,7 +130,7 @@ uma fase estranha.
 ################################
 ```
 
-*A sala: o aquário (`A`) no canto superior esquerdo, a cobra (`S`) ao lado, o dono (`O`)
+*A sala: o terrário (`A`) no canto superior esquerdo, a cobra (`S`) ao lado, o dono (`O`)
 embaixo e a porta (`E`) à direita.*
 
 ## Adicionar um perseguidor
@@ -158,7 +164,8 @@ embaixo e a porta (`E`) à direita.*
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Loja"><br><sub>Loja</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091734.png" alt="Loja: olhos"><br><sub>Loja: olhos</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091740.png" alt="Loja: chapéus"><br><sub>Loja: chapéus</sub></td>
 </tr>
 </table>
 
@@ -240,8 +247,8 @@ os codifica. Bom saber:
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080514.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
-<td align="center"><a href="../media/videos/video-20261222-081243.mp4"><img src="../media/images/screenshot-20261222-080804.png" alt="História: a sala"></a><br><sub>▶ História: a sala</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091716.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
+<td align="center"><a href="../media/videos/video-20261222-092034.mp4"><img src="../media/images/screenshot-20261222-091958.png" alt="História: fuga da sala"></a><br><sub>▶ História: fuga da sala</sub></td>
 </tr>
 </table>
 

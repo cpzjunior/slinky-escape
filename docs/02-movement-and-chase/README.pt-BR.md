@@ -121,7 +121,7 @@ O **escudo** transforma qualquer batida numa parada inofensiva, sem perder nada,
 
 <table>
 <tr>
-<td align="center"><a href="../media/videos/video-20261222-081347.mp4"><img src="../media/images/screenshot-20261222-080845.png" alt="História: a cozinha, terminando em batida"></a><br><sub>▶ História: a cozinha, terminando em batida</sub></td>
+<td align="center"><a href="../media/videos/video-20261222-092129.mp4"><img src="../media/images/screenshot-20261222-092017.png" alt="História: a cozinha, terminando em batida"></a><br><sub>▶ História: a cozinha, terminando em batida</sub></td>
 </tr>
 </table>
 
@@ -132,7 +132,7 @@ deslizando. É fácil de ver e de planejar, e combina com o chão de uma cozinha
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080845.png" alt="Cozinha: piso engordurado (azul-claro) e bocas de fogão"><br><sub>Cozinha: piso engordurado (azul-claro) e bocas de fogão</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-092017.png" alt="Cozinha: piso engordurado (azul-claro) e bocas de fogão"><br><sub>Cozinha: piso engordurado (azul-claro) e bocas de fogão</sub></td>
 </tr>
 </table>
 
@@ -186,7 +186,7 @@ contorná-lo, e esse é o clímax de toda fase.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080650.png" alt="Saída aberta: o dono está por perto"><br><sub>Saída aberta: o dono está por perto</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091958.png" alt="Fuga pela saída, com o dono logo atrás"><br><sub>Fuga pela saída, com o dono logo atrás</sub></td>
 </tr>
 </table>
 
@@ -195,6 +195,20 @@ contorná-lo, e esse é o clímax de toda fase.
 A água (irrigadores, canais do esgoto) deixa os perseguidores tão lentos quanto a cobra, e
 eles esperam no meio-fio quando vem um carro (`Traffic.IsBusy`). Regras que só prejudicam o
 jogador parecem trapaça.
+
+### Lanternas no escuro
+
+O esgoto é escuro (`EscapeRules.VisionRadius`): o jogador só enxerga 90 px em volta da cabeça,
+cerca de meio segundo de movimento. O dono e o agente carregam lanternas (`FlashlightRange`,
+280 px), então os fachos avisam de onde eles vêm.
+
+`Core/Arena/LightCone.cs` traça cada facho como um leque de 41 raios que param na primeira
+parede, então a luz nunca vaza para o túnel ao lado. `Renderer.DrawDarkness` enche uma imagem
+separada de preto, apaga essa imagem onde há luz e a coloca sobre a arena. Desenhar uma "imagem
+escura com um furo" por luz não funcionaria: cada uma escureceria o furo das outras.
+
+A luz serve só para os olhos do jogador: o perseguidor sabe onde a cobra está com ou sem ela,
+então os números de equilíbrio não dependem das lanternas.
 
 ## Eventos, e por que alguns têm intervalo mínimo
 

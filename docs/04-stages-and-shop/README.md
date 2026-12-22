@@ -18,7 +18,7 @@ easy on purpose: a player who has never played should escape on the first try.
 | 3 | Backyard | Sprinklers that slow everyone, rose bushes, **the dog** | 12 | 1:35 | 3 |
 | 4 | The Street | **Traffic**: two lanes, cars at 190 px/s | 12 | 1:40 | 5 |
 | 5 | Street Market | **Six pedestrians** walking the aisles; owner and dog | 14 | 1:50 | 8 |
-| 6 | The Sewers (secret) | **Darkness** (light only around the head), water channels, open drains, **the catcher** | 14 | 1:55 | 10 |
+| 6 | The Sewers (secret) | **Darkness** (a small glow around the head), **chasers with flashlights**, water channels, open drains, **the catcher** | 14 | 1:55 | 10 |
 
 All of it lives in `Core/Stages/StageCatalog.cs`: the map as text and the rules as
 `EscapeRules.Default with { ... }`. Quick play uses the same definitions and changes the
@@ -27,8 +27,8 @@ automatically.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080721.png" alt="Story screen"><br><sub>Story screen</sub></td>
-<td align="center"><img src="../media/images/screenshot-20261222-080532.png" alt="Quick play"><br><sub>Quick play</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091914.png" alt="Story screen"><br><sub>Story screen</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091745.png" alt="Quick play"><br><sub>Quick play</sub></td>
 </tr>
 </table>
 
@@ -63,7 +63,14 @@ it. Staying to eat more is a real risk, and the HUD shows the bonus boxes in ano
 `StoryProgress` keeps the **best** stars of each stage, so replaying never loses stars.
 Stages open when the **total** reaches their requirement, which lets a player stuck on one
 stage go back and polish an earlier one instead. The secret stage needs 10 of the 15 stars
-of the first five stages, two per stage on average.
+of the first five stages, two per stage on average. Its name shows from the start; what waits
+there stays a secret until it opens.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-091905.png" alt="Result screen"><br><sub>Result screen</sub></td>
+</tr>
+</table>
 
 ## Story as data
 
@@ -75,7 +82,8 @@ built from an enum, so a new stage or chaser cannot ship without its texts.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080801.png" alt="Stage introduction"><br><sub>Stage introduction</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091917.png" alt="Introduction of the living room"><br><sub>Introduction of the living room</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-092010.png" alt="Introduction of the kitchen"><br><sub>Introduction of the kitchen</sub></td>
 </tr>
 </table>
 
@@ -106,10 +114,10 @@ The shop sells cosmetics only: 9 skins, 6 patterns, 7 hats, 6 eye styles and 5 t
 free item per shelf. They never change the rules, so buying cannot make a stage easier, and
 the balance numbers stay valid.
 
-The whole catalog costs **5,670 coins**. In the simulation an average player earns about 60
+The whole catalog costs **5,670 coins**. In the simulation an average player earns about 70
 coins per escape across the six stages (more on the early stages they replay for stars, less
 on the hard ones). An escape, with its menus, takes about a minute, so the whole shop takes
-about **an hour and a half to two hours** of play. `ShopTests.The_whole_shop_takes_about_two_hours_of_play` fails if
+about **an hour and a half** of play. `ShopTests.The_whole_shop_takes_about_two_hours_of_play` fails if
 a price change breaks that pacing.
 
 The wallet is saved in `shop.json`, apart from `story.json`: resetting the story never takes
@@ -117,7 +125,7 @@ back what the player bought.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Shop"><br><sub>Shop</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091730.png" alt="Shop"><br><sub>Shop</sub></td>
 </tr>
 </table>
 
@@ -145,12 +153,12 @@ Results with **200 escapes per stage and profile** (escape rate, average stars):
 
 | Stage | Weak | Medium | Strong |
 |---|---|---|---|
-| Living Room | 81% (1.63) | 98% (1.96) | 93% (1.85) |
-| Kitchen | 59% (1.19) | 74% (1.49) | 63% (1.26) |
-| Backyard | 33% (0.63) | 63% (1.24) | 80% (1.58) |
-| The Street | 35% (0.69) | 67% (1.33) | 76% (1.41) |
-| Street Market | 21% (0.39) | 41% (0.80) | 65% (1.19) |
-| The Sewers | 7% (0.15) | 33% (0.64) | 55% (1.00) |
+| Living Room | 90% (1.79) | 99% (1.98) | 95% (1.92) |
+| Kitchen | 67% (1.33) | 72% (1.44) | 73% (1.47) |
+| Backyard | 43% (0.87) | 74% (1.48) | 81% (1.61) |
+| The Street | 43% (0.86) | 72% (1.45) | 83% (1.66) |
+| Street Market | 34% (0.69) | 62% (1.24) | 78% (1.56) |
+| The Sewers | 13% (0.26) | 43% (0.86) | 56% (1.10) |
 
 The stage numbers were tuned while the snake still moved freely and turned at a limited
 rate. With classic grid movement the same numbers made the kitchen the hardest of the early
@@ -159,8 +167,13 @@ crash: on the grid the snake cannot cut corners, and the owner can. So the kitch
 slower, sloppier owner (`ChaserSpeedFactor` 0.9 → 0.6, `ChaserAimError` 55 → 100) and one food
 less, and the market a little of the same (1.0 → 0.92, 35 → 42). The backyard and the street
 were left as they were and are now a little easier than their place in the story suggests.
-In the kitchen the strong bot escapes less often than the medium one: it stays for an extra
-food, and with the exit guarded that greed gets it caught.
+
+Later the food lying on the floor went from 3 to 5 items (`EscapeRules.FoodOnField`), because
+with 3 the next one was often on the other side of the room and the game felt slow. Escapes
+became 20% to 30% shorter and most stages a little easier, the last two still being the
+hardest. With 6 items the market would come close to the street. In the kitchen the strong bot
+barely beats the medium one: it stays for an extra food, and with the exit guarded that greed
+gets it caught.
 
 What the simulation changed during development:
 

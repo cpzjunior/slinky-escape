@@ -20,6 +20,11 @@ public enum TextAlign
     Right,
 }
 
+/// <summary>A soft circle of light in the dark.</summary>
+/// <param name="Center">Center, on the virtual screen.</param>
+/// <param name="Radius">Radius where the light ends.</param>
+public readonly record struct LightSpot(Vector2 Center, float Radius);
+
 /// <summary>
 /// Draws primitives and text on a fixed 1280x720 virtual screen, then scales it to the
 /// window with letterboxing (black bars). Scenes never deal with the real window size.
@@ -40,6 +45,26 @@ public sealed class Renderer : IDisposable
     private readonly Texture2D _pixel;
     private readonly Texture2D _circle;
     private readonly Texture2D _light;
+
+    /// <summary>Off-screen image where the darkness is built before it covers the arena.</summary>
+    private readonly RenderTarget2D _shade;
+
+    /// <summary>Draws colored triangles, which SpriteBatch cannot do (the flashlight beams).</summary>
+    private readonly BasicEffect _triangles;
+
+    /// <summary>Makes what is already drawn more transparent: how light "erases" the darkness.</summary>
+    private static readonly BlendState Erase = new()
+    {
+        ColorSourceBlend = Blend.Zero,
+        AlphaSourceBlend = Blend.Zero,
+        ColorDestinationBlend = Blend.InverseSourceAlpha,
+        AlphaDestinationBlend = Blend.InverseSourceAlpha,
+    };
+
+    /// <summary>Color of flashlight light on the floor (faint, so the tiles stay readable).</summary>
+    private static readonly Color BeamTint = new(70, 58, 26);
+
+    private VertexPositionColor[] _beamVertices = Array.Empty<VertexPositionColor>();
     private Rectangle _destination;
 
     /// <summary>Creates the renderer and loads the fonts.</summary>
@@ -56,7 +81,16 @@ public sealed class Renderer : IDisposable
         Theme = theme;
 
         _batch = new SpriteBatch(device);
-        _target = new RenderTarget2D(device, virtualWidth, virtualHeight);
+
+        // Drawing the darkness leaves this image for a moment and comes back in the middle of a
+        // frame, so what was already drawn on it must survive.
+        _target = new RenderTarget2D(device, virtualWidth, virtualHeight, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+        _shade = new RenderTarget2D(device, virtualWidth, virtualHeight);
+        _triangles = new BasicEffect(device)
+        {
+            VertexColorEnabled = true,
+            Projection = Matrix.CreateOrthographicOffCenter(0f, virtualWidth, virtualHeight, 0f, 0f, 1f),
+        };
 
         // A 1x1 white texture can be stretched and tinted into any rectangle.
         _pixel = new Texture2D(device, 1, 1);
@@ -286,28 +320,84 @@ public sealed class Renderer : IDisposable
     }
 
     /// <summary>
-    /// Darkens an area except for a soft circle of light, like a flashlight in the dark. Used
-    /// in the sewer, where only the space around the snake's head can be seen.
+    /// Darkens an area except where there is light. Used in the sewer, where the snake sees
+    /// little and the flashlights of the chasers give them away.
     /// </summary>
+    /// <remarks>
+    /// Several lights cannot be drawn as "dark images with a hole": where two of them overlap,
+    /// one would darken the hole of the other. So the darkness is built apart: fill an image
+    /// with black, erase it wherever light falls, and only then lay it over the arena.
+    /// </remarks>
     /// <param name="area">Area to darken (the arena).</param>
-    /// <param name="center">Center of the light.</param>
-    /// <param name="radius">Radius of the light.</param>
     /// <param name="darkness">0 (no effect) to 1 (black outside the light).</param>
-    public void DrawDarkness(Rectangle area, Vector2 center, float radius, float darkness)
+    /// <param name="spots">Soft circles of light.</param>
+    /// <param name="beams">Flashlight beams: triangles from <see cref="AddBeam"/>.</param>
+    public void DrawDarkness(Rectangle area, float darkness, IReadOnlyList<LightSpot> spots, List<VertexPositionColor> beams)
     {
-        var shade = Color.Black * darkness;
-        var left = center.X - radius;
-        var top = center.Y - radius;
-        var right = center.X + radius;
-        var bottom = center.Y + radius;
+        _batch.End();
+        _device.SetRenderTarget(_shade);
+        _device.Clear(Color.Black * darkness);
 
-        // The light texture is transparent in the middle and black at the edge; the rest of
-        // the area around it is filled with four plain rectangles.
-        _batch.Draw(_light, new Vector2(left, top), null, shade, 0f, Vector2.Zero, radius * 2f / LightTextureSize, SpriteEffects.None, 0f);
-        FillRect(area.Left, area.Top, area.Width, MathF.Max(0f, top - area.Top), shade);
-        FillRect(area.Left, bottom, area.Width, MathF.Max(0f, area.Bottom - bottom), shade);
-        FillRect(area.Left, top, MathF.Max(0f, left - area.Left), radius * 2f, shade);
-        FillRect(right, top, MathF.Max(0f, area.Right - right), radius * 2f, shade);
+        _batch.Begin(SpriteSortMode.Deferred, Erase, SamplerState.LinearClamp);
+        foreach (var spot in spots)
+        {
+            var origin = new Vector2(LightTextureSize / 2f);
+            _batch.Draw(_light, spot.Center, null, Color.White, 0f, origin, spot.Radius * 2f / LightTextureSize, SpriteEffects.None, 0f);
+        }
+
+        _batch.End();
+        DrawTriangles(beams, Color.White, Erase);
+
+        _device.SetRenderTarget(_target);
+        _batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
+        _batch.Draw(_shade, area, area, Color.White);
+        _batch.End();
+
+        // A touch of warm color on top makes the beam look like a flashlight, not a window.
+        DrawTriangles(beams, BeamTint, BlendState.Additive);
+        _batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
+    }
+
+    /// <summary>Adds the triangles of a flashlight beam to a list for <see cref="DrawDarkness"/>.</summary>
+    /// <param name="beams">Where the triangles are added.</param>
+    /// <param name="origin">Where the flashlight is, on the virtual screen.</param>
+    /// <param name="ends">End of each ray, from one side of the beam to the other.</param>
+    /// <param name="strengths">Light left at each end, from 0 to 1.</param>
+    public static void AddBeam(List<VertexPositionColor> beams, Vector2 origin, ReadOnlySpan<Vector2> ends, ReadOnlySpan<float> strengths)
+    {
+        // One thin triangle between each pair of rays; the graphics card blends the colors of
+        // the corners, which gives a smooth fade for free.
+        for (var i = 1; i < ends.Length; i++)
+        {
+            beams.Add(new VertexPositionColor(new Vector3(origin, 0f), Color.White));
+            beams.Add(new VertexPositionColor(new Vector3(ends[i - 1], 0f), Color.White * strengths[i - 1]));
+            beams.Add(new VertexPositionColor(new Vector3(ends[i], 0f), Color.White * strengths[i]));
+        }
+    }
+
+    /// <summary>Draws triangles straight to the current target. The sprite batch must be closed.</summary>
+    private void DrawTriangles(List<VertexPositionColor> triangles, Color tint, BlendState blend)
+    {
+        if (triangles.Count == 0)
+        {
+            return;
+        }
+
+        if (_beamVertices.Length < triangles.Count)
+        {
+            _beamVertices = new VertexPositionColor[triangles.Count];
+        }
+
+        triangles.CopyTo(_beamVertices);
+        _device.BlendState = blend;
+        _device.DepthStencilState = DepthStencilState.None;
+        _device.RasterizerState = RasterizerState.CullNone;
+        _triangles.DiffuseColor = tint.ToVector3();
+        foreach (var pass in _triangles.CurrentTechnique.Passes)
+        {
+            pass.Apply();
+            _device.DrawUserPrimitives(PrimitiveType.TriangleList, _beamVertices, 0, triangles.Count / 3);
+        }
     }
 
     /// <summary>
@@ -341,14 +431,21 @@ public sealed class Renderer : IDisposable
     /// <param name="text">Text to split.</param>
     /// <param name="maxWidth">Widest a line may be.</param>
     /// <param name="scale">Size multiplier.</param>
-    public static List<string> WrapLines(SpriteFont font, string text, float maxWidth, float scale = 1f)
+    public static List<string> WrapLines(SpriteFont font, string text, float maxWidth, float scale = 1f) =>
+        WrapLines(text, maxWidth, line => font.MeasureString(line).X * scale);
+
+    /// <summary>Same, with any way of measuring text; the tests have no graphics card to load a font.</summary>
+    /// <param name="text">Text to split.</param>
+    /// <param name="maxWidth">Widest a line may be.</param>
+    /// <param name="measure">Returns the width of a text.</param>
+    internal static List<string> WrapLines(string text, float maxWidth, Func<string, float> measure)
     {
         var lines = new List<string>();
         var current = string.Empty;
         foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             var candidate = current.Length == 0 ? word : current + " " + word;
-            if (current.Length > 0 && font.MeasureString(candidate).X * scale > maxWidth)
+            if (current.Length > 0 && measure(candidate) > maxWidth)
             {
                 lines.Add(current);
                 current = word;
@@ -410,6 +507,8 @@ public sealed class Renderer : IDisposable
     /// <summary>Releases the GPU resources.</summary>
     public void Dispose()
     {
+        _triangles.Dispose();
+        _shade.Dispose();
         _light.Dispose();
         _circle.Dispose();
         _pixel.Dispose();
@@ -436,8 +535,8 @@ public sealed class Renderer : IDisposable
     }
 
     /// <summary>
-    /// Generates a white square whose alpha grows from 0 in the middle to 1 at the edge of the
-    /// inscribed circle (and stays 1 in the corners): the "hole" of <see cref="DrawDarkness"/>.
+    /// Generates a soft white disc: full in the middle, fading to nothing at the edge. It is
+    /// what <see cref="DrawDarkness"/> erases the darkness with.
     /// </summary>
     private static Texture2D CreateLightTexture(GraphicsDevice device, int size)
     {
@@ -452,7 +551,7 @@ public sealed class Renderer : IDisposable
                 var t = Math.Clamp((MathF.Sqrt(dx * dx + dy * dy) / radius - 0.45f) / 0.55f, 0f, 1f);
 
                 // Smoothstep: a soft edge without a visible ring.
-                data[y * size + x] = Color.White * (t * t * (3f - 2f * t));
+                data[y * size + x] = Color.White * (1f - t * t * (3f - 2f * t));
             }
         }
 

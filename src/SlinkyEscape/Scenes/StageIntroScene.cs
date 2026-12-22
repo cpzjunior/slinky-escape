@@ -17,6 +17,24 @@ public sealed class StageIntroScene : Scene
     /// <summary>Letters per second of the typewriter effect.</summary>
     private const float LettersPerSecond = 70f;
 
+    /// <summary>Top of the help panel, below the longest story text in any language.</summary>
+    private const float PanelTop = 316f;
+
+    /// <summary>Lowest the help panel may reach: the legend of special items starts right below.</summary>
+    internal const float PanelBottomLimit = 462f;
+
+    /// <summary>Space between the edge of the help panel and its text.</summary>
+    private const float PanelPadding = 10f;
+
+    /// <summary>Width of the lines in the help panel.</summary>
+    internal const float HelpWidth = 940f;
+
+    /// <summary>Text size of the help.</summary>
+    internal const float HelpScale = 0.64f;
+
+    /// <summary>Text size of the goal line under the help.</summary>
+    internal const float GoalScale = 0.56f;
+
     private readonly StageId _stage;
     private readonly IScene _back;
     private readonly Menu _menu;
@@ -82,16 +100,32 @@ public sealed class StageIntroScene : Scene
         if (_letters >= story.Length)
         {
             var help = Text.Get($"stage.{_stage}.help");
-            renderer.FillRect(150f, 330f, 980f, 128f, theme.Panel * 0.85f);
-            renderer.DrawWrapped(renderer.UiFont, help, 640f, 342f, 940f, theme.Accent, 0.64f);
             var goal = Text.Format("intro.goal", definition.Rules.FoodGoal, ScreenDrawing.Clock(definition.Rules.ParSeconds), definition.Rules.BonusFoodForStar);
-            renderer.DrawWrapped(renderer.UiFont, goal, 640f, 424f, 940f, theme.TextDim, 0.56f);
+
+            // Languages need different numbers of lines, so the goal follows the help and the
+            // panel is as tall as both.
+            var lineSpacing = renderer.UiFont.LineSpacing;
+            var helpLines = Renderer.WrapLines(renderer.UiFont, help, HelpWidth, HelpScale).Count;
+            var goalLines = Renderer.WrapLines(renderer.UiFont, goal, HelpWidth, GoalScale).Count;
+            renderer.FillRect(150f, PanelTop, 980f, PanelHeight(helpLines, goalLines, lineSpacing), theme.Panel * 0.85f);
+            var helpHeight = renderer.DrawWrapped(renderer.UiFont, help, 640f, PanelTop + PanelPadding, HelpWidth, theme.Accent, HelpScale);
+            renderer.DrawWrapped(renderer.UiFont, goal, 640f, PanelTop + PanelPadding + helpHeight, HelpWidth, theme.TextDim, GoalScale);
             DrawItemLegend(renderer);
             _menu.Draw(renderer);
         }
 
         ScreenDrawing.DrawFooter(renderer, Text.Get(ControlSchemes.HelpKey(Services.Settings.Control)));
     }
+
+    /// <summary>Bottom edge of the help panel for a number of text lines (the tests check every language).</summary>
+    /// <param name="helpLines">Lines of the help.</param>
+    /// <param name="goalLines">Lines of the goal.</param>
+    /// <param name="lineSpacing">Height of a line at scale 1.</param>
+    internal static float PanelBottom(int helpLines, int goalLines, float lineSpacing) =>
+        PanelTop + PanelHeight(helpLines, goalLines, lineSpacing);
+
+    private static float PanelHeight(int helpLines, int goalLines, float lineSpacing) =>
+        PanelPadding * 2f + (helpLines * HelpScale + goalLines * GoalScale) * lineSpacing;
 
     /// <summary>The four special items, each with its icon and what it does.</summary>
     private void DrawItemLegend(Renderer renderer)

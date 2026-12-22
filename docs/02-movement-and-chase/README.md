@@ -118,7 +118,7 @@ The **shield** turns any crash into a harmless stop, without losing anything, fo
 
 <table>
 <tr>
-<td align="center"><a href="../media/videos/video-20261222-081347.mp4"><img src="../media/images/screenshot-20261222-080845.png" alt="Story: the kitchen, ending in a crash"></a><br><sub>▶ Story: the kitchen, ending in a crash</sub></td>
+<td align="center"><a href="../media/videos/video-20261222-092129.mp4"><img src="../media/images/screenshot-20261222-092017.png" alt="Story: the kitchen, ending in a crash"></a><br><sub>▶ Story: the kitchen, ending in a crash</sub></td>
 </tr>
 </table>
 
@@ -129,7 +129,7 @@ easy to see and to plan for, and it fits a kitchen floor.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080845.png" alt="Kitchen: greasy tiles (light blue) and burners"><br><sub>Kitchen: greasy tiles (light blue) and burners</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-092017.png" alt="Kitchen: greasy tiles (light blue) and burners"><br><sub>Kitchen: greasy tiles (light blue) and burners</sub></td>
 </tr>
 </table>
 
@@ -181,7 +181,7 @@ away or go around, which is the climax of every stage.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080650.png" alt="Exit open: the owner stands nearby"><br><sub>Exit open: the owner stands nearby</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091958.png" alt="Escaped: out the exit, with the owner close behind"><br><sub>Escaped: out the exit, with the owner close behind</sub></td>
 </tr>
 </table>
 
@@ -190,6 +190,20 @@ away or go around, which is the climax of every stage.
 Water (sprinklers, sewer channels) slows the chasers as much as the snake, and chasers wait
 at the curb when a car is coming (`Traffic.IsBusy`). Rules that only hurt the player feel
 like cheating.
+
+### Flashlights in the dark
+
+The sewer is dark (`EscapeRules.VisionRadius`): the player sees only 90 px around the head,
+about half a second of movement. The owner and the catcher carry flashlights
+(`FlashlightRange`, 280 px), so their beams announce where they come from.
+
+`Core/Arena/LightCone.cs` traces each beam as a fan of 41 rays that stop at the first wall, so
+light never leaks into the next tunnel. `Renderer.DrawDarkness` fills a separate image with
+black, erases it wherever light falls and lays it over the arena. Drawing one "dark image with
+a hole" per light would not work: each one would darken the hole of the others.
+
+The light is only for the player's eyes: a chaser knows where the snake is with or without it,
+so the balance numbers do not depend on the flashlights.
 
 ## Events, and why some are debounced
 

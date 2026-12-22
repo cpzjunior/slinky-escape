@@ -8,7 +8,7 @@ namespace SlinkyEscape.Core.Stages;
 /// <summary>The stages of the story, in order.</summary>
 public enum StageId
 {
-    /// <summary>The living room with the aquarium. Forgiving: crashes only cost some tail.</summary>
+    /// <summary>The living room with the terrarium. Forgiving: crashes only cost some tail.</summary>
     LivingRoom,
 
     /// <summary>The kitchen: greasy floor and burners that switch on and off.</summary>
@@ -32,7 +32,7 @@ public enum StageId
 /// <param name="Rows">Level layout as text (see <see cref="StageMap"/> for the legend).</param>
 /// <param name="Rules">Rules of the stage.</param>
 /// <param name="StarsToUnlock">Total stars needed to play it.</param>
-/// <param name="IsSecret">True for the stage hidden until it is unlocked.</param>
+/// <param name="IsSecret">True for the secret stage: its name shows from the start, but not what waits there.</param>
 public sealed record StageDefinition(StageId Id, string[] Rows, EscapeRules Rules, int StarsToUnlock, bool IsSecret = false)
 {
     /// <summary>Parses the layout (each call builds a fresh map).</summary>
@@ -230,7 +230,8 @@ public static class StageCatalog
             {
                 FoodGoal = 14,
                 ParSeconds = 115f,
-                VisionRadius = 190f,
+                VisionRadius = 90f,
+                FlashlightRange = 280f,
                 ChaserSpeedFactor = 0.95f,
                 ChaserAimError = 35f,
             },

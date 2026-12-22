@@ -26,7 +26,7 @@ public sealed record EscapeRules
     public int FoodGoal { get; init; } = 8;
 
     /// <summary>Food items lying on the floor at the same time.</summary>
-    public int FoodOnField { get; init; } = 3;
+    public int FoodOnField { get; init; } = 5;
 
     /// <summary>Extra food (beyond the goal) that earns the "glutton" star.</summary>
     public int BonusFoodForStar { get; init; } = 3;
@@ -85,4 +85,10 @@ public sealed record EscapeRules
 
     /// <summary>Radius of light around the snake's head; 0 means no darkness.</summary>
     public float VisionRadius { get; init; }
+
+    /// <summary>
+    /// How far the flashlights of the chasers reach; 0 means they carry none. Only drawn: the
+    /// chasers know where the snake is with or without light.
+    /// </summary>
+    public float FlashlightRange { get; init; }
 }

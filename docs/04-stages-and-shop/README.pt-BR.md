@@ -18,7 +18,7 @@ de propósito: quem nunca jogou deve fugir na primeira tentativa.
 | 3 | Quintal | Irrigadores que deixam todos lentos, roseiras, **o cachorro** | 12 | 1:35 | 3 |
 | 4 | A Rua | **Trânsito**: duas faixas, carros a 190 px/s | 12 | 1:40 | 5 |
 | 5 | Feira | **Seis pedestres** andando pelos corredores; dono e cachorro | 14 | 1:50 | 8 |
-| 6 | O Esgoto (secreta) | **Escuridão** (luz só em volta da cabeça), canais de água, bueiros abertos, **o agente** | 14 | 1:55 | 10 |
+| 6 | O Esgoto (secreta) | **Escuridão** (um brilho pequeno em volta da cabeça), **perseguidores com lanternas**, canais de água, bueiros abertos, **o agente** | 14 | 1:55 | 10 |
 
 Tudo isso fica em `Core/Stages/StageCatalog.cs`: o mapa como texto e as regras como
 `EscapeRules.Default with { ... }`. O jogo rápido usa as mesmas definições e muda as regras
@@ -26,8 +26,8 @@ com `QuickPlaySettings.ToRules`, então uma fase nova aparece no jogo rápido au
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080721.png" alt="Tela da história"><br><sub>Tela da história</sub></td>
-<td align="center"><img src="../media/images/screenshot-20261222-080532.png" alt="Jogo rápido"><br><sub>Jogo rápido</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091914.png" alt="Tela da história"><br><sub>Tela da história</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091745.png" alt="Jogo rápido"><br><sub>Jogo rápido</sub></td>
 </tr>
 </table>
 
@@ -63,7 +63,14 @@ comer mais é um risco de verdade, e o HUD mostra as caixas de bônus em outra c
 `StoryProgress` guarda as **melhores** estrelas de cada fase, então jogar de novo nunca faz
 perder estrelas. As fases abrem quando o **total** atinge a exigência, o que deixa quem está
 travado numa fase voltar e caprichar numa anterior. A fase secreta pede 10 das 15 estrelas
-das cinco primeiras fases, duas por fase em média.
+das cinco primeiras fases, duas por fase em média. O nome dela aparece desde o início; o que
+espera lá dentro continua em segredo até ela abrir.
+
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-091905.png" alt="Tela de resultado"><br><sub>Tela de resultado</sub></td>
+</tr>
+</table>
 
 ## A história como dados
 
@@ -76,7 +83,8 @@ textos.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080801.png" alt="Introdução da fase"><br><sub>Introdução da fase</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091917.png" alt="Introdução da sala"><br><sub>Introdução da sala</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-092010.png" alt="Introdução da cozinha"><br><sub>Introdução da cozinha</sub></td>
 </tr>
 </table>
 
@@ -107,10 +115,10 @@ A loja vende só visuais: 9 peles, 6 estampas, 7 chapéus, 6 estilos de olhos e 
 um item grátis por prateleira. Eles nunca mudam as regras, então comprar não deixa uma fase
 mais fácil, e os números de equilíbrio continuam valendo.
 
-O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 60 moedas
+O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 70 moedas
 por fuga considerando as seis fases (mais nas fases iniciais que ele repete atrás de
 estrelas, menos nas difíceis). Uma fuga, com os menus, leva cerca de um minuto, então a loja
-inteira leva de **uma hora e meia a duas horas** de jogo.
+inteira leva cerca de **uma hora e meia** de jogo.
 `ShopTests.The_whole_shop_takes_about_two_hours_of_play` falha se uma mudança de preço
 estragar esse ritmo.
 
@@ -119,7 +127,7 @@ o que o jogador comprou.
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Loja"><br><sub>Loja</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091730.png" alt="Loja"><br><sub>Loja</sub></td>
 </tr>
 </table>
 
@@ -147,12 +155,12 @@ Resultados com **200 fugas por fase e perfil** (taxa de fuga, média de estrelas
 
 | Fase | Fraco | Médio | Forte |
 |---|---|---|---|
-| Sala de Estar | 81% (1,63) | 98% (1,96) | 93% (1,85) |
-| Cozinha | 59% (1,19) | 74% (1,49) | 63% (1,26) |
-| Quintal | 33% (0,63) | 63% (1,24) | 80% (1,58) |
-| A Rua | 35% (0,69) | 67% (1,33) | 76% (1,41) |
-| Feira | 21% (0,39) | 41% (0,80) | 65% (1,19) |
-| O Esgoto | 7% (0,15) | 33% (0,64) | 55% (1,00) |
+| Sala de Estar | 90% (1,79) | 99% (1,98) | 95% (1,92) |
+| Cozinha | 67% (1,33) | 72% (1,44) | 73% (1,47) |
+| Quintal | 43% (0,87) | 74% (1,48) | 81% (1,61) |
+| A Rua | 43% (0,86) | 72% (1,45) | 83% (1,66) |
+| Feira | 34% (0,69) | 62% (1,24) | 78% (1,56) |
+| O Esgoto | 13% (0,26) | 43% (0,86) | 56% (1,10) |
 
 Os números das fases foram ajustados quando a cobra ainda se movia livremente e virava com
 limite. Com o movimento clássico em grade, os mesmos números deixaram a cozinha como a mais
@@ -161,8 +169,14 @@ captura, não batida: na grade a cobra não corta caminho na diagonal, e o dono 
 a cozinha ganhou um dono mais lento e com mira pior (`ChaserSpeedFactor` 0,9 → 0,6,
 `ChaserAimError` 55 → 100) e uma comida a menos, e a feira um pouco do mesmo (1,0 → 0,92,
 35 → 42). O quintal e a rua ficaram como estavam e agora são um pouco mais fáceis do que a
-posição delas na história sugere. Na cozinha o bot forte escapa menos que o médio: ele fica
-para comer uma comida a mais, e com a saída vigiada essa gula o faz ser pego.
+posição delas na história sugere.
+
+Depois a comida no chão passou de 3 para 5 itens (`EscapeRules.FoodOnField`), porque com 3 a
+próxima ficava muitas vezes do outro lado da sala e o jogo parecia lento. As fugas ficaram de
+20% a 30% mais curtas e a maioria das fases um pouco mais fácil, com as duas últimas ainda
+sendo as mais difíceis. Com 6 itens a feira chegaria perto da rua. Na cozinha o bot forte mal
+supera o médio: ele fica para comer uma comida a mais, e com a saída vigiada essa gula o faz
+ser pego.
 
 O que a simulação mudou durante o desenvolvimento:
 

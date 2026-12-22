@@ -29,6 +29,7 @@ public enum ChaserKind
 /// <param name="ChaseSeconds">Seconds of chasing before a rest; 0 = never rests.</param>
 /// <param name="RestSeconds">Length of each rest.</param>
 /// <param name="GuardsExit">True if it stands between the snake and the open exit.</param>
+/// <param name="CarriesFlashlight">True if it lights its way where <see cref="EscapeRules.FlashlightRange"/> is set.</param>
 public sealed record ChaserProfile(
     ChaserKind Kind,
     float SpeedFactor,
@@ -38,16 +39,17 @@ public sealed record ChaserProfile(
     float LookaheadPixels,
     float ChaseSeconds,
     float RestSeconds,
-    bool GuardsExit);
+    bool GuardsExit,
+    bool CarriesFlashlight);
 
 /// <summary>The personalities of every chaser.</summary>
 public static class ChaserCatalog
 {
     private static readonly Dictionary<ChaserKind, ChaserProfile> Profiles = new()
     {
-        [ChaserKind.Owner] = new(ChaserKind.Owner, 0.62f, 17f, 6f, 0.35f, 70f, 0f, 0f, GuardsExit: true),
-        [ChaserKind.Dog] = new(ChaserKind.Dog, 0.78f, 14f, 2f, 0.25f, 0f, 5f, 3f, GuardsExit: false),
-        [ChaserKind.Catcher] = new(ChaserKind.Catcher, 0.55f, 17f, 22f, 0.45f, 90f, 0f, 0f, GuardsExit: true),
+        [ChaserKind.Owner] = new(ChaserKind.Owner, 0.62f, 17f, 6f, 0.35f, 70f, 0f, 0f, GuardsExit: true, CarriesFlashlight: true),
+        [ChaserKind.Dog] = new(ChaserKind.Dog, 0.78f, 14f, 2f, 0.25f, 0f, 5f, 3f, GuardsExit: false, CarriesFlashlight: false),
+        [ChaserKind.Catcher] = new(ChaserKind.Catcher, 0.55f, 17f, 22f, 0.45f, 90f, 0f, 0f, GuardsExit: true, CarriesFlashlight: true),
     };
 
     /// <summary>Profile of a kind of chaser.</summary>

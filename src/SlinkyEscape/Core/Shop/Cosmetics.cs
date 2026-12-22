@@ -106,7 +106,7 @@ public enum Trail
     /// <summary>Nothing.</summary>
     None,
 
-    /// <summary>Aquarium bubbles.</summary>
+    /// <summary>Soap bubbles.</summary>
     Bubbles,
 
     /// <summary>Twinkling sparkles.</summary>

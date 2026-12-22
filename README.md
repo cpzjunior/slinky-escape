@@ -3,7 +3,7 @@
 
 # Slinky Escape
 
-A greedy little snake escapes its aquarium and eats its way through the house, the backyard,
+A greedy little snake escapes its terrarium and eats its way through the house, the backyard,
 the street and the city, while its angry owner tries to catch it. A casual snake game built
 with MonoGame (C#/.NET): story stages, a quick play mode with custom rules, and a cosmetics
 shop.
@@ -25,7 +25,7 @@ why it is built this way.
   net. Stepping on the tail costs food.
 - **Six stages, six twists:** the living room (forgiving), the kitchen (grease and burners),
   the backyard (sprinklers, roses and the dog), the street (traffic), the street market
-  (crowds) and a secret stage in the dark.
+  (crowds) and a secret stage in the dark, where the chasers carry flashlights.
 - **Special items:** hot pepper (full speed), ice cube (freezes the chasers), shield (no
   crashes or tail cuts for a while) and a bell that sends every chaser to where it rang.
 - **Stars and records:** escape, beat the par time and be a glutton; stars open new stages.
@@ -43,13 +43,14 @@ why it is built this way.
 
 <table>
 <tr>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080514.png" alt="Main menu"><br><sub>Main menu</sub></td>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080650.png" alt="Exit open: the owner stands nearby"><br><sub>Exit open: the owner stands nearby</sub></td>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080721.png" alt="Story screen"><br><sub>Story screen</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091716.png" alt="Main menu"><br><sub>Main menu</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091750.png" alt="Living room: the owner has not noticed yet"><br><sub>Living room: the owner has not noticed yet</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091914.png" alt="Story screen"><br><sub>Story screen</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080519.png" alt="Shop"><br><sub>Shop</sub></td>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080532.png" alt="Quick play"><br><sub>Quick play</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091730.png" alt="Shop"><br><sub>Shop</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091745.png" alt="Quick play"><br><sub>Quick play</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091905.png" alt="Result screen"><br><sub>Result screen</sub></td>
 </tr>
 </table>
 
@@ -61,9 +62,9 @@ Click an image to open the video.
 
 <table>
 <tr>
-<td align="center"><a href="docs/media/videos/video-20261222-081243.mp4"><img src="docs/media/images/screenshot-20261222-080804.png" alt="Story: the living room"></a><br><sub>▶ Story: the living room</sub></td>
-<td align="center"><a href="docs/media/videos/video-20261222-081347.mp4"><img src="docs/media/images/screenshot-20261222-080845.png" alt="Story: the kitchen, ending in a crash"></a><br><sub>▶ Story: the kitchen, ending in a crash</sub></td>
-<td align="center"><a href="docs/media/videos/video-20261222-081114.mp4"><img src="docs/media/images/screenshot-20261222-080546.png" alt="Quick play: escaping the living room"></a><br><sub>▶ Quick play: escaping the living room</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-092034.mp4"><img src="docs/media/images/screenshot-20261222-091958.png" alt="Story: escaping the living room"></a><br><sub>▶ Story: escaping the living room</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-092129.mp4"><img src="docs/media/images/screenshot-20261222-092017.png" alt="Story: the kitchen, ending in a crash"></a><br><sub>▶ Story: the kitchen, ending in a crash</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-092214.mp4"><img src="docs/media/images/screenshot-20261222-092230.png" alt="Quick play: the backyard, ending in a crash"></a><br><sub>▶ Quick play: the backyard, ending in a crash</sub></td>
 </tr>
 </table>
 

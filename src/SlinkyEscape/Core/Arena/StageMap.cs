@@ -16,8 +16,8 @@ public enum Tile
     /// <summary>Furniture, a market stall or a parked car: blocks everyone, drawn differently from walls.</summary>
     Furniture,
 
-    /// <summary>The empty aquarium the snake escaped from: blocks everyone.</summary>
-    Aquarium,
+    /// <summary>The empty terrarium the snake escaped from: blocks everyone.</summary>
+    Terrarium,
 
     /// <summary>Wet or greasy floor: the snake turns much slower on it.</summary>
     Slippery,
@@ -69,7 +69,7 @@ public readonly record struct SpawnPoint(Spawn Kind, Cell Cell);
 /// characters in <c>StageCatalog</c>, not new code.
 /// </summary>
 /// <remarks>
-/// Legend: <c>#</c> wall, <c>T</c> furniture, <c>A</c> aquarium, <c>.</c> floor, <c>~</c>
+/// Legend: <c>#</c> wall, <c>T</c> furniture, <c>A</c> terrarium, <c>.</c> floor, <c>~</c>
 /// slippery, <c>^</c> hazard, <c>w</c> sprinkler, <c>=</c> road, <c>E</c> exit; spawns
 /// (on floor): <c>S</c> snake, <c>O</c> owner, <c>D</c> dog, <c>C</c> catcher, <c>p</c> walker.
 /// </remarks>
@@ -174,7 +174,7 @@ public sealed class StageMap
                 {
                     '#' => Tile.Wall,
                     'T' => Tile.Furniture,
-                    'A' => Tile.Aquarium,
+                    'A' => Tile.Terrarium,
                     '.' => Tile.Floor,
                     '~' => Tile.Slippery,
                     '^' => Tile.Hazard,
@@ -218,9 +218,9 @@ public sealed class StageMap
     public static bool IsInside(Cell cell) =>
         cell.Column >= 0 && cell.Column < Columns && cell.Row >= 0 && cell.Row < Rows;
 
-    /// <summary>True for tiles nobody can walk through (walls, furniture, the aquarium).</summary>
+    /// <summary>True for tiles nobody can walk through (walls, furniture, the terrarium).</summary>
     /// <param name="tile">The tile.</param>
-    public static bool IsBlocking(Tile tile) => tile is Tile.Wall or Tile.Furniture or Tile.Aquarium;
+    public static bool IsBlocking(Tile tile) => tile is Tile.Wall or Tile.Furniture or Tile.Terrarium;
 
     /// <summary>Cell that contains a point.</summary>
     /// <param name="point">Arena position.</param>

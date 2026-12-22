@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using SlinkyEscape.Audio;
 using SlinkyEscape.Core;
+using SlinkyEscape.Core.Arena;
 using SlinkyEscape.Core.Controllers;
 using SlinkyEscape.Core.Events;
 using SlinkyEscape.Core.Stages;
@@ -31,6 +33,15 @@ public sealed class EscapeScene : Scene
     private const float BannerSeconds = 2f;
     private const float TrailPuffSeconds = 0.06f;
 
+    /// <summary>How dark the arena is outside the light, from 0 to 1.</summary>
+    private const float Darkness = 0.94f;
+
+    /// <summary>Radius of the glow around whoever carries a flashlight, so the net is visible too.</summary>
+    private const float CarrierGlow = 62f;
+
+    /// <summary>How fast a flashlight swings toward where its owner looks, in radians per second.</summary>
+    private const float FlashlightTurnSpeed = 5f;
+
     private readonly EscapeSetup _setup;
     private readonly EventBus _events = new();
     private readonly EscapeRun _run;
@@ -39,6 +50,10 @@ public sealed class EscapeScene : Scene
     private readonly List<IDisposable> _subscriptions = new();
     private readonly List<System.Numerics.Vector2> _sliding = new();
     private readonly List<Vector2> _segmentBuffer = new();
+    private readonly float[] _flashlightAngles;
+    private readonly List<LightSpot> _lights = new();
+    private readonly List<LightRay> _rays = new();
+    private readonly List<VertexPositionColor> _beams = new();
 
     private ISnakeController _controller = null!;
     private bool _paused;
@@ -58,6 +73,12 @@ public sealed class EscapeScene : Scene
     {
         _setup = setup;
         _run = new EscapeRun(StageCatalog.Get(setup.Stage).CreateMap(), setup.Rules, _events, setup.Seed);
+        _flashlightAngles = new float[_run.Chasers.Count];
+        for (var i = 0; i < _flashlightAngles.Length; i++)
+        {
+            _flashlightAngles[i] = Geometry.AngleOf(_run.Chasers[i].Facing);
+        }
+
         _pauseMenu = new Menu { Top = 300f, OnBack = Resume }
             .Add(new ButtonItem(() => Text.Get("pause.resume"), Resume))
             .Add(new ButtonItem(() => Text.Get("pause.restart"), Restart))
@@ -145,6 +166,7 @@ public sealed class EscapeScene : Scene
         _time += dt;
         _run.Update(dt, _controller.GetCommand(_run, dt));
         _effects.Update(dt);
+        TurnFlashlights(dt);
         _bannerTimer = MathF.Max(0f, _bannerTimer - dt);
         LeaveTrail(dt);
 
@@ -173,8 +195,7 @@ public sealed class EscapeScene : Scene
 
         if (_run.Rules.VisionRadius > 0f)
         {
-            var head = ArenaLayout.ToScreen(_run.Snake.Head) + shake;
-            renderer.DrawDarkness(ArenaLayout.Bounds, head, _run.Rules.VisionRadius, 0.94f);
+            DrawDarkness(renderer, shake);
         }
 
         _effects.DrawTexts(renderer);
@@ -183,7 +204,12 @@ public sealed class EscapeScene : Scene
 
         if (GameInfo.IsDebugBuild)
         {
-            renderer.DrawText(renderer.UiFont, Text.Get("debug.hint"), new Vector2(1270f, 700f), renderer.Theme.Accent * 0.7f, TextAlign.Right, 0.45f);
+            // On a dark strip: the walls of some stages are as light as the text.
+            const float scale = 0.45f;
+            var hint = Text.Get("debug.hint");
+            var width = renderer.MeasureWidth(renderer.UiFont, hint, scale) + 16f;
+            renderer.FillRect(1280f - width, 698f, width, 22f, Color.Black * 0.65f);
+            renderer.DrawText(renderer.UiFont, hint, new Vector2(1272f, 700f), renderer.Theme.Accent, TextAlign.Right, scale);
         }
 
         if (_paused)
@@ -193,6 +219,64 @@ public sealed class EscapeScene : Scene
             _pauseMenu.Draw(renderer);
             ScreenDrawing.DrawFooter(renderer, Text.Get(ControlSchemes.HelpKey(Services.Settings.Control)));
         }
+    }
+
+    /// <summary>
+    /// Swings every flashlight toward where its owner looks. A chaser turns at once when it picks
+    /// another route; a beam that jumped with it would flicker across the whole tunnel.
+    /// </summary>
+    private void TurnFlashlights(float dt)
+    {
+        for (var i = 0; i < _flashlightAngles.Length; i++)
+        {
+            if (_run.Chasers[i].IsFrozen)
+            {
+                continue;
+            }
+
+            // WrapAngle picks the short way around.
+            var turn = MathHelper.WrapAngle(Geometry.AngleOf(_run.Chasers[i].Facing) - _flashlightAngles[i]);
+            _flashlightAngles[i] += Math.Clamp(turn, -FlashlightTurnSpeed * dt, FlashlightTurnSpeed * dt);
+        }
+    }
+
+    /// <summary>
+    /// The dark arena: a small glow around the snake's head and the flashlights of the chasers.
+    /// Light only shows things to the player; the chasers know where the snake is without it.
+    /// </summary>
+    private void DrawDarkness(Renderer renderer, Vector2 shake)
+    {
+        _lights.Clear();
+        _beams.Clear();
+        _lights.Add(new LightSpot(ArenaLayout.ToScreen(_sliding[0]) + shake, _run.Rules.VisionRadius));
+
+        if (_run.Rules.FlashlightRange > 0f)
+        {
+            Span<Vector2> ends = stackalloc Vector2[LightCone.RayCount];
+            Span<float> strengths = stackalloc float[LightCone.RayCount];
+            for (var i = 0; i < _run.Chasers.Count; i++)
+            {
+                var chaser = _run.Chasers[i];
+                if (!chaser.Profile.CarriesFlashlight)
+                {
+                    continue;
+                }
+
+                LightCone.Trace(_run.Map, chaser.Position, _flashlightAngles[i], _run.Rules.FlashlightRange, _rays);
+                for (var ray = 0; ray < _rays.Count; ray++)
+                {
+                    ends[ray] = ArenaLayout.ToScreen(_rays[ray].End) + shake;
+                    strengths[ray] = _rays[ray].Strength;
+                }
+
+                var center = ArenaLayout.ToScreen(chaser.Position) + shake;
+                _lights.Add(new LightSpot(center, CarrierGlow));
+                Renderer.AddBeam(_beams, center, ends, strengths);
+                ArenaArt.DrawFlashlight(renderer, center, _flashlightAngles[i]);
+            }
+        }
+
+        renderer.DrawDarkness(ArenaLayout.Bounds, Darkness, _lights, _beams);
     }
 
     private void DrawSnake(Renderer renderer, Vector2 shake)

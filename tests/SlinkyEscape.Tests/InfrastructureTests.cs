@@ -11,6 +11,8 @@ using SlinkyEscape.Core.Shop;
 using SlinkyEscape.Core.Stages;
 using SlinkyEscape.Input;
 using SlinkyEscape.Localization;
+using SlinkyEscape.Rendering;
+using SlinkyEscape.Scenes;
 using SlinkyEscape.Settings;
 using Xunit;
 
@@ -105,6 +107,7 @@ public class LocalizationTests
         keys.AddRange(Enum.GetValues<ShopCategory>().Select(category => $"shelf.{category}"));
         keys.AddRange(ShopCatalog.All.Select(item => $"item.{item.Id}"));
         keys.AddRange(new[] { "capture.screenshotSaved", "capture.recordingStarted", "capture.videoSaved", "capture.ffmpegMissing", "capture.failed" });
+        keys.AddRange(new[] { "story.needs.one", "story.locked.help.one" });
 
         var table = Table(LanguageCatalog.English.Code);
         var missing = keys.Where(key => !table.ContainsKey(key)).ToArray();
@@ -150,6 +153,73 @@ public class LocalizationTests
     {
         Assert.Equal(LanguageCatalog.English, LoadLocalizer("xx").Current);
     }
+
+    [Fact]
+    public void Stage_help_and_goal_fit_their_panel_in_every_language()
+    {
+        foreach (var language in LanguageCatalog.All)
+        {
+            var text = LoadLocalizer(language.Code);
+            foreach (var stage in StageCatalog.All)
+            {
+                var goal = text.Format("intro.goal", stage.Rules.FoodGoal, ScreenDrawing.Clock(stage.Rules.ParSeconds), stage.Rules.BonusFoodForStar);
+                var helpLines = Lines(text.Get($"stage.{stage.Id}.help"), StageIntroScene.HelpWidth, StageIntroScene.HelpScale);
+                var goalLines = Lines(goal, StageIntroScene.HelpWidth, StageIntroScene.GoalScale);
+
+                var bottom = StageIntroScene.PanelBottom(helpLines, goalLines, UiLineSpacing);
+
+                Assert.True(bottom <= StageIntroScene.PanelBottomLimit, $"{language.Code}: the help of {stage.Id} is too long ({helpLines} lines).");
+            }
+        }
+    }
+
+    [Fact]
+    public void Stage_names_do_not_touch_the_stars_they_need_in_any_language()
+    {
+        // The menu leaves 24 pixels on each side of a row; the two texts need a gap between them.
+        const float room = StoryScene.RowWidth - 2f * 24f - 24f;
+        foreach (var language in LanguageCatalog.All)
+        {
+            var text = LoadLocalizer(language.Code);
+            foreach (var stage in StageCatalog.All.Where(stage => stage.StarsToUnlock > 0))
+            {
+                var characters = text.Get($"stage.{stage.Id}").Length + text.Format(StoryScene.StarsKey("story.needs", stage.StarsToUnlock), stage.StarsToUnlock).Length;
+
+                Assert.True(characters * UiCharacterWidth * StoryScene.RowTextScale <= room, $"{language.Code}: the row of {stage.Id} is too long.");
+            }
+        }
+    }
+
+    [Fact]
+    public void One_star_is_singular()
+    {
+        var text = LoadLocalizer("pt-BR");
+
+        Assert.Equal("Exige 1 estrela", text.Format(StoryScene.StarsKey("story.needs", 1), 1));
+        Assert.Equal("Exige 3 estrelas", text.Format(StoryScene.StarsKey("story.needs", 3), 3));
+    }
+
+    [Fact]
+    public void The_snake_lives_in_a_terrarium_not_in_an_aquarium()
+    {
+        // Snakes do not breathe under water.
+        foreach (var language in LanguageCatalog.All)
+        {
+            foreach (var (key, text) in Table(language.Code))
+            {
+                Assert.False(Regex.IsMatch(text, "aqu[a\u00E1]ri|acuari|acquari", RegexOptions.IgnoreCase), $"{language.Code}: '{key}' mentions an aquarium.");
+            }
+        }
+    }
+
+    /// <summary>Width of every character of the UI font at scale 1: Anonymous Pro is monospaced.</summary>
+    private const float UiCharacterWidth = 20f;
+
+    /// <summary>Height of a line of the UI font at scale 1.</summary>
+    private const float UiLineSpacing = 37f;
+
+    private static int Lines(string text, float width, float scale) =>
+        Renderer.WrapLines(text, width, line => line.Length * UiCharacterWidth * scale).Count;
 
     private static string Placeholders(string text) =>
         string.Join(",", Regex.Matches(text, @"\{\d+\}").Select(match => match.Value).OrderBy(value => value));

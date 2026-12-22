@@ -68,6 +68,12 @@ with `Renderer.DrawWrapped`, which breaks them into lines.
 3. Add a row to `Scenes/OptionsScene.cs` (`ChoiceItem`, `SliderItem` or `ButtonItem`).
 4. Add the label to the text table and regenerate.
 
+<table>
+<tr>
+<td align="center"><img src="../media/images/screenshot-20261222-091718.png" alt="Options"><br><sub>Options</sub></td>
+</tr>
+</table>
+
 ## Add a stage
 
 A stage is data in `Core/Stages/StageCatalog.cs`:
@@ -86,7 +92,7 @@ The map legend:
 |---|---|---|
 | `#` | Wall | Blocks everyone. The whole border must be walls or exit |
 | `T` | Furniture | Blocks everyone; drawn as furniture, trees or stalls depending on the stage |
-| `A` | Aquarium | Blocks everyone |
+| `A` | Terrarium | Blocks everyone |
 | `.` | Floor | |
 | `~` | Slippery | The snake cannot turn on it; it slides straight on |
 | `^` | Hazard | Burner, rose bush or open drain; blinks on and off with `HazardPeriodSeconds` |
@@ -119,7 +125,7 @@ from the start, room ahead of the snake. A typo is a failing test, not a strange
 ################################
 ```
 
-*The living room: the aquarium (`A`) top left, the snake (`S`) next to it, the owner (`O`)
+*The living room: the terrarium (`A`) top left, the snake (`S`) next to it, the owner (`O`)
 at the bottom and the door (`E`) on the right.*
 
 ## Add a chaser
@@ -150,7 +156,8 @@ at the bottom and the door (`E`) on the right.*
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080519.png" alt="Shop"><br><sub>Shop</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091734.png" alt="Shop: eyes"><br><sub>Shop: eyes</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091740.png" alt="Shop: hats"><br><sub>Shop: hats</sub></td>
 </tr>
 </table>
 
@@ -230,8 +237,8 @@ process, which encodes them. Things to know:
 
 <table>
 <tr>
-<td align="center"><img src="../media/images/screenshot-20261222-080514.png" alt="Main menu"><br><sub>Main menu</sub></td>
-<td align="center"><a href="../media/videos/video-20261222-081243.mp4"><img src="../media/images/screenshot-20261222-080804.png" alt="Story: the living room"></a><br><sub>▶ Story: the living room</sub></td>
+<td align="center"><img src="../media/images/screenshot-20261222-091716.png" alt="Main menu"><br><sub>Main menu</sub></td>
+<td align="center"><a href="../media/videos/video-20261222-092034.mp4"><img src="../media/images/screenshot-20261222-091958.png" alt="Story: escaping the living room"></a><br><sub>▶ Story: escaping the living room</sub></td>
 </tr>
 </table>
 

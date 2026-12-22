@@ -43,7 +43,7 @@ public sealed record ChaserContext(
     Func<Cell, bool> IsWet);
 
 /// <summary>
-/// Someone who wants the snake back in its aquarium. Every few tenths of a second it picks a
+/// Someone who wants the snake back in its terrarium. Every few tenths of a second it picks a
 /// target point and plans a route there with <see cref="Pathfinder"/>; in between it walks
 /// along that route. The pause between plans is its reaction time, and the small random aim
 /// offset is what keeps it beatable: an opponent that never misses is no fun.

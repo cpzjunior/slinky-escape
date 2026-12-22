@@ -3,7 +3,7 @@
 
 # Slinky Escape
 
-Uma cobrinha gulosa foge do aquário e sai comendo tudo pela casa, pelo quintal, pela rua e
+Uma cobrinha gulosa foge do terrário e sai comendo tudo pela casa, pelo quintal, pela rua e
 pela cidade, enquanto o dono furioso tenta pegá-la. Um jogo casual de cobrinha feito com
 MonoGame (C#/.NET): fases de história, um modo de jogo rápido com regras personalizadas e uma
 loja de visuais.
@@ -25,7 +25,7 @@ por que ele foi construído assim.
   da zoonoses tem uma rede comprida. Pisar na cauda custa comida.
 - **Seis fases, seis novidades:** a sala (tolerante), a cozinha (gordura e bocas de fogão), o
   quintal (irrigadores, roseiras e o cachorro), a rua (trânsito), a feira (multidão) e uma
-  fase secreta no escuro.
+  fase secreta no escuro, onde os perseguidores usam lanternas.
 - **Itens especiais:** pimenta (velocidade máxima), gelo (congela os perseguidores), escudo
   (um tempo sem batidas nem cortes de cauda) e um sino que manda todos os perseguidores para
   onde ele tocou.
@@ -46,13 +46,14 @@ por que ele foi construído assim.
 
 <table>
 <tr>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080514.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080650.png" alt="Saída aberta: o dono está por perto"><br><sub>Saída aberta: o dono está por perto</sub></td>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080721.png" alt="Tela da história"><br><sub>Tela da história</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091716.png" alt="Menu principal"><br><sub>Menu principal</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091750.png" alt="Sala: o dono ainda não percebeu"><br><sub>Sala: o dono ainda não percebeu</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091914.png" alt="Tela da história"><br><sub>Tela da história</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080519.png" alt="Loja"><br><sub>Loja</sub></td>
-<td align="center"><img src="docs/media/images/screenshot-20261222-080532.png" alt="Jogo rápido"><br><sub>Jogo rápido</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091730.png" alt="Loja"><br><sub>Loja</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091745.png" alt="Jogo rápido"><br><sub>Jogo rápido</sub></td>
+<td align="center"><img src="docs/media/images/screenshot-20261222-091905.png" alt="Tela de resultado"><br><sub>Tela de resultado</sub></td>
 </tr>
 </table>
 
@@ -64,9 +65,9 @@ Clique numa imagem para abrir o vídeo.
 
 <table>
 <tr>
-<td align="center"><a href="docs/media/videos/video-20261222-081243.mp4"><img src="docs/media/images/screenshot-20261222-080804.png" alt="História: a sala"></a><br><sub>▶ História: a sala</sub></td>
-<td align="center"><a href="docs/media/videos/video-20261222-081347.mp4"><img src="docs/media/images/screenshot-20261222-080845.png" alt="História: a cozinha, terminando em batida"></a><br><sub>▶ História: a cozinha, terminando em batida</sub></td>
-<td align="center"><a href="docs/media/videos/video-20261222-081114.mp4"><img src="docs/media/images/screenshot-20261222-080546.png" alt="Jogo rápido: fuga da sala"></a><br><sub>▶ Jogo rápido: fuga da sala</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-092034.mp4"><img src="docs/media/images/screenshot-20261222-091958.png" alt="História: fuga da sala"></a><br><sub>▶ História: fuga da sala</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-092129.mp4"><img src="docs/media/images/screenshot-20261222-092017.png" alt="História: a cozinha, terminando em batida"></a><br><sub>▶ História: a cozinha, terminando em batida</sub></td>
+<td align="center"><a href="docs/media/videos/video-20261222-092214.mp4"><img src="docs/media/images/screenshot-20261222-092230.png" alt="Jogo rápido: o quintal, terminando em batida"></a><br><sub>▶ Jogo rápido: o quintal, terminando em batida</sub></td>
 </tr>
 </table>
 

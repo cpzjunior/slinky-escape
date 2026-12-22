@@ -100,7 +100,10 @@ public static class EscapeHud
         renderer.FillRect(x, 54f, bar * Math.Clamp(left / total, 0f, 1f), 8f, renderer.Theme.Accent);
         if (_spacing > 100f)
         {
-            renderer.DrawText(renderer.UiFont, text.Get($"special.{kind}"), new Vector2(x + 36f, 20f), renderer.Theme.Text, TextAlign.Left, 0.42f);
+            // Long names ("Peperoncino") shrink a little instead of touching the next effect.
+            var name = text.Get($"special.{kind}");
+            var scale = MathF.Min(0.42f, (_spacing - 42f) / renderer.MeasureWidth(renderer.UiFont, name));
+            renderer.DrawText(renderer.UiFont, name, new Vector2(x + 36f, 20f), renderer.Theme.Text, TextAlign.Left, scale);
         }
 
         x += _spacing;
