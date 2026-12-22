@@ -41,7 +41,9 @@ public class BalanceTests
     {
         var report = BalanceSimulator.Measure(StageCatalog.Get(StageId.Sewer), BotProfile.Strong, Runs);
 
-        Assert.InRange(report.EscapeRate, 0.03, 0.6);
+        // 30 escapes swing about ±9 points, and the bot sees through the darkness that people
+        // play in, so the upper bound leaves room above the 200-escape result in the docs (55%).
+        Assert.InRange(report.EscapeRate, 0.03, 0.75);
     }
 
     [Fact]

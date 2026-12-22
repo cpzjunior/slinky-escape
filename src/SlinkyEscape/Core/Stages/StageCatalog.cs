@@ -107,11 +107,11 @@ public static class StageCatalog
             },
             EscapeRules.Default with
             {
-                FoodGoal = 10,
+                FoodGoal = 9,
                 ParSeconds = 85f,
                 HazardPeriodSeconds = 5f,
-                ChaserSpeedFactor = 0.9f,
-                ChaserAimError = 55f,
+                ChaserSpeedFactor = 0.6f,
+                ChaserAimError = 100f,
             },
             StarsToUnlock: 1),
         new(
@@ -201,8 +201,8 @@ public static class StageCatalog
             {
                 FoodGoal = 14,
                 ParSeconds = 110f,
-                ChaserSpeedFactor = 1f,
-                ChaserAimError = 35f,
+                ChaserSpeedFactor = 0.92f,
+                ChaserAimError = 42f,
             },
             StarsToUnlock: 8),
         new(
@@ -234,7 +234,7 @@ public static class StageCatalog
                 ChaserSpeedFactor = 0.95f,
                 ChaserAimError = 35f,
             },
-            StarsToUnlock: 12,
+            StarsToUnlock: 10,
             IsSecret: true),
     };
 

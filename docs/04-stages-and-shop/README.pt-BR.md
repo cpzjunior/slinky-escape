@@ -14,11 +14,11 @@ de propósito: quem nunca jogou deve fugir na primeira tentativa.
 | # | Fase | Ideia nova | Comida | Tempo-alvo | Estrelas para abrir |
 |---|---|---|---|---|---|
 | 1 | Sala de Estar | Só o dono, lento e atrasado. **Batidas só custam cauda** | 8 | 1:15 | 0 |
-| 2 | Cozinha | Piso engordurado (não dá para virar nele), bocas de fogão que acendem a cada 5 s. **Daqui em diante, batidas são fatais** | 10 | 1:25 | 1 |
+| 2 | Cozinha | Piso engordurado (não dá para virar nele), bocas de fogão que acendem a cada 5 s. **Daqui em diante, batidas são fatais** | 9 | 1:25 | 1 |
 | 3 | Quintal | Irrigadores que deixam todos lentos, roseiras, **o cachorro** | 12 | 1:35 | 3 |
 | 4 | A Rua | **Trânsito**: duas faixas, carros a 190 px/s | 12 | 1:40 | 5 |
 | 5 | Feira | **Seis pedestres** andando pelos corredores; dono e cachorro | 14 | 1:50 | 8 |
-| 6 | O Esgoto (secreta) | **Escuridão** (luz só em volta da cabeça), canais de água, bueiros abertos, **o agente** | 14 | 1:55 | 12 |
+| 6 | O Esgoto (secreta) | **Escuridão** (luz só em volta da cabeça), canais de água, bueiros abertos, **o agente** | 14 | 1:55 | 10 |
 
 Tudo isso fica em `Core/Stages/StageCatalog.cs`: o mapa como texto e as regras como
 `EscapeRules.Default with { ... }`. O jogo rápido usa as mesmas definições e muda as regras
@@ -55,8 +55,8 @@ comer mais é um risco de verdade, e o HUD mostra as caixas de bônus em outra c
 
 `StoryProgress` guarda as **melhores** estrelas de cada fase, então jogar de novo nunca faz
 perder estrelas. As fases abrem quando o **total** atinge a exigência, o que deixa quem está
-travado numa fase voltar e caprichar numa anterior. A fase secreta pede 12 das 15 estrelas
-das cinco primeiras fases.
+travado numa fase voltar e caprichar numa anterior. A fase secreta pede 10 das 15 estrelas
+das cinco primeiras fases, duas por fase em média.
 
 ## A história como dados
 
@@ -94,10 +94,10 @@ A loja vende só visuais: 9 peles, 6 estampas, 7 chapéus, 6 estilos de olhos e 
 um item grátis por prateleira. Eles nunca mudam as regras, então comprar não deixa uma fase
 mais fácil, e os números de equilíbrio continuam valendo.
 
-O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 55 moedas
+O catálogo inteiro custa **5.670 moedas**. Na simulação, um jogador médio ganha umas 60 moedas
 por fuga considerando as seis fases (mais nas fases iniciais que ele repete atrás de
 estrelas, menos nas difíceis). Uma fuga, com os menus, leva cerca de um minuto, então a loja
-inteira leva umas **duas horas** de jogo.
+inteira leva de **uma hora e meia a duas horas** de jogo.
 `ShopTests.The_whole_shop_takes_about_two_hours_of_play` falha se uma mudança de preço
 estragar esse ritmo.
 
@@ -129,16 +129,21 @@ Resultados com **200 fugas por fase e perfil** (taxa de fuga, média de estrelas
 | Fase | Fraco | Médio | Forte |
 |---|---|---|---|
 | Sala de Estar | 81% (1,63) | 98% (1,96) | 93% (1,85) |
-| Cozinha | 24% (0,48) | 34% (0,69) | 41% (0,81) |
+| Cozinha | 59% (1,19) | 74% (1,49) | 63% (1,26) |
 | Quintal | 33% (0,63) | 63% (1,24) | 80% (1,58) |
 | A Rua | 35% (0,69) | 67% (1,33) | 76% (1,41) |
-| Feira | 6% (0,10) | 26% (0,48) | 55% (0,97) |
+| Feira | 21% (0,39) | 41% (0,80) | 65% (1,19) |
 | O Esgoto | 7% (0,15) | 33% (0,64) | 55% (1,00) |
 
 Os números das fases foram ajustados quando a cobra ainda se movia livremente e virava com
-limite. Com o movimento clássico em grade, os mesmos números dão esta curva: a cozinha virou
-a mais difícil das fases iniciais (no piso engordurado a cobra não vira de jeito nenhum), e o
-quintal e a rua ficaram mais fáceis.
+limite. Com o movimento clássico em grade, os mesmos números deixaram a cozinha como a mais
+difícil das fases iniciais e a feira bem mais difícil que a rua. Quase toda derrota ali era
+captura, não batida: na grade a cobra não corta caminho na diagonal, e o dono corta. Por isso
+a cozinha ganhou um dono mais lento e com mira pior (`ChaserSpeedFactor` 0,9 → 0,6,
+`ChaserAimError` 55 → 100) e uma comida a menos, e a feira um pouco do mesmo (1,0 → 0,92,
+35 → 42). O quintal e a rua ficaram como estavam e agora são um pouco mais fáceis do que a
+posição delas na história sugere. Na cozinha o bot forte escapa menos que o médio: ele fica
+para comer uma comida a mais, e com a saída vigiada essa gula o faz ser pego.
 
 O que a simulação mudou durante o desenvolvimento:
 

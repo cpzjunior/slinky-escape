@@ -61,18 +61,17 @@ public class StoryProgressTests
     }
 
     [Fact]
-    public void The_secret_stage_needs_almost_every_star()
+    public void The_secret_stage_needs_two_stars_per_stage()
     {
         var story = new StoryProgress();
         foreach (var stage in StageCatalog.All.Where(stage => !stage.IsSecret))
         {
-            story.Record(stage.Id, Escape(2));
+            story.Record(stage.Id, Escape(stage.Id == StageId.Market ? 1 : 2));
         }
 
         Assert.False(story.IsUnlocked(StageId.Sewer));
 
-        story.Record(StageId.LivingRoom, Escape(3));
-        story.Record(StageId.Kitchen, Escape(3));
+        story.Record(StageId.Market, Escape(2));
         Assert.True(story.IsUnlocked(StageId.Sewer));
     }
 

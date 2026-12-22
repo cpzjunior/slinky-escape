@@ -14,11 +14,11 @@ easy on purpose: a player who has never played should escape on the first try.
 | # | Stage | New idea | Food | Par | Stars to open |
 |---|---|---|---|---|---|
 | 1 | Living Room | Only the owner, slow and late. **Crashes only cost tail** | 8 | 1:15 | 0 |
-| 2 | Kitchen | Greasy tiles (no turning on them), burners that switch on every 5 s. **Crashes are fatal from here on** | 10 | 1:25 | 1 |
+| 2 | Kitchen | Greasy tiles (no turning on them), burners that switch on every 5 s. **Crashes are fatal from here on** | 9 | 1:25 | 1 |
 | 3 | Backyard | Sprinklers that slow everyone, rose bushes, **the dog** | 12 | 1:35 | 3 |
 | 4 | The Street | **Traffic**: two lanes, cars at 190 px/s | 12 | 1:40 | 5 |
 | 5 | Street Market | **Six pedestrians** walking the aisles; owner and dog | 14 | 1:50 | 8 |
-| 6 | The Sewers (secret) | **Darkness** (light only around the head), water channels, open drains, **the catcher** | 14 | 1:55 | 12 |
+| 6 | The Sewers (secret) | **Darkness** (light only around the head), water channels, open drains, **the catcher** | 14 | 1:55 | 10 |
 
 All of it lives in `Core/Stages/StageCatalog.cs`: the map as text and the rules as
 `EscapeRules.Default with { ... }`. Quick play uses the same definitions and changes the
@@ -55,8 +55,8 @@ it. Staying to eat more is a real risk, and the HUD shows the bonus boxes in ano
 
 `StoryProgress` keeps the **best** stars of each stage, so replaying never loses stars.
 Stages open when the **total** reaches their requirement, which lets a player stuck on one
-stage go back and polish an earlier one instead. The secret stage needs 12 of the 15 stars
-of the first five stages.
+stage go back and polish an earlier one instead. The secret stage needs 10 of the 15 stars
+of the first five stages, two per stage on average.
 
 ## Story as data
 
@@ -93,10 +93,10 @@ The shop sells cosmetics only: 9 skins, 6 patterns, 7 hats, 6 eye styles and 5 t
 free item per shelf. They never change the rules, so buying cannot make a stage easier, and
 the balance numbers stay valid.
 
-The whole catalog costs **5,670 coins**. In the simulation an average player earns about 55
+The whole catalog costs **5,670 coins**. In the simulation an average player earns about 60
 coins per escape across the six stages (more on the early stages they replay for stars, less
 on the hard ones). An escape, with its menus, takes about a minute, so the whole shop takes
-about **two hours** of play. `ShopTests.The_whole_shop_takes_about_two_hours_of_play` fails if
+about **an hour and a half to two hours** of play. `ShopTests.The_whole_shop_takes_about_two_hours_of_play` fails if
 a price change breaks that pacing.
 
 The wallet is saved in `shop.json`, apart from `story.json`: resetting the story never takes
@@ -127,16 +127,21 @@ Results with **200 escapes per stage and profile** (escape rate, average stars):
 | Stage | Weak | Medium | Strong |
 |---|---|---|---|
 | Living Room | 81% (1.63) | 98% (1.96) | 93% (1.85) |
-| Kitchen | 24% (0.48) | 34% (0.69) | 41% (0.81) |
+| Kitchen | 59% (1.19) | 74% (1.49) | 63% (1.26) |
 | Backyard | 33% (0.63) | 63% (1.24) | 80% (1.58) |
 | The Street | 35% (0.69) | 67% (1.33) | 76% (1.41) |
-| Street Market | 6% (0.10) | 26% (0.48) | 55% (0.97) |
+| Street Market | 21% (0.39) | 41% (0.80) | 65% (1.19) |
 | The Sewers | 7% (0.15) | 33% (0.64) | 55% (1.00) |
 
 The stage numbers were tuned while the snake still moved freely and turned at a limited
-rate. With classic grid movement the same numbers give this curve: the kitchen became the
-hardest of the early stages (on greasy tiles the snake cannot turn at all), and the backyard
-and the street became easier.
+rate. With classic grid movement the same numbers made the kitchen the hardest of the early
+stages and the market much harder than the street. Almost every loss there was a catch, not a
+crash: on the grid the snake cannot cut corners, and the owner can. So the kitchen got a
+slower, sloppier owner (`ChaserSpeedFactor` 0.9 → 0.6, `ChaserAimError` 55 → 100) and one food
+less, and the market a little of the same (1.0 → 0.92, 35 → 42). The backyard and the street
+were left as they were and are now a little easier than their place in the story suggests.
+In the kitchen the strong bot escapes less often than the medium one: it stays for an extra
+food, and with the exit guarded that greed gets it caught.
 
 What the simulation changed during development:
 
