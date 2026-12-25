@@ -1,7 +1,7 @@
 | 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
 |---|---|---|
 
-# Slinky Escape
+# Slinky Escape: No Cage Can Hold My Hunger
 
 A greedy little snake escapes its terrarium and eats its way through the house, the backyard,
 the street and the city, while its angry owner tries to catch it. A casual snake game built
@@ -119,7 +119,7 @@ types and **mandatory XML documentation** for every public member.
 
 ## Release
 
-`scripts/publish.ps1` runs the tests and builds a self-contained zip per system in
+`scripts/publish.ps1` runs the tests and builds a self-contained package per system in
 `artifacts/release/<version>/` ([details](docs/03-how-to/README.md#publish-a-release)).
 
 ## Contributing and license

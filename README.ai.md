@@ -28,9 +28,9 @@ The game implements the concept "Slinky Escape: No Cage Can Hold My Hunger" from
 * Debug builds enable F9 (escape at once) and F10 (get caught at once) during an escape.
 * F2 saves a PNG screenshot and F3 starts and stops an MP4 recording (needs ffmpeg on the PATH), in Debug and Release builds; see `docs/03-how-to`. Captures are 1280x720 and silent.
 * Media: in-game screenshots (PNG, 1280x720, F2) in `docs/media/images/` and gameplay videos (MP4, H.264, 1280x720, 60 fps, F3) in `docs/media/videos/`, shown in the README and chapters 2 to 4. The UI in them is in English, and they come from a Debug build (the F9/F10 hint shows during escapes). Screenshot 092230 is a still extracted from video 092214. The videos have no audio track: MonoGame does not expose the mixed audio output, so the recorder captures only frames.
-* Saves: `settings.json`, `story.json` and `shop.json` in the user's application data folder (`SlinkyEscape`), loaded with `JsonFileStore<T>` and sanitized on load; resetting the story keeps coins and cosmetics.
+* Saves: `settings.json`, `story.json` and `shop.json` in the folder chosen by `SaveFolder.Find` (application data, else home, else temporary with an on-screen warning), loaded with `JsonFileStore<T>` and sanitized on load; resetting the story keeps coins and cosmetics.
 * Code, comments and XML documentation are written in English. Human documentation exists in en and pt-BR, following the `README.{locale}.md` naming pattern, plus `README.ai.md` files for agents.
-* Releases: `scripts/publish.ps1` (PowerShell 7) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes self-contained Release zips per runtime to `artifacts/release/<version>/`.
+* Releases: `scripts/publish.ps1` (PowerShell 7.4+) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes one self-contained package per runtime (Windows `.zip`, Linux and macOS `.tar.gz`, each x64 and ARM64) to `artifacts/release/<version>/`.
 * License: MIT (`LICENSE`). Contribution rules for agents: `CONTRIBUTING.ai.md`; for humans: `CONTRIBUTING.md` and its locale.
 
 ## Content Index

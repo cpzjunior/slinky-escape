@@ -38,6 +38,7 @@
   "capture.videoSaved": "Video gespeichert",
   "capture.ffmpegMissing": "Die Aufnahme braucht installiertes ffmpeg",
   "capture.failed": "Aufnahme fehlgeschlagen",
+  "saves.temporary": "Spielstände liegen in einem temporären Ordner und können verloren gehen",
   "debug.hint": "F9: entkommen  ·  F10: erwischt werden",
   "pause.title": "Pause",
   "pause.resume": "Weiter",

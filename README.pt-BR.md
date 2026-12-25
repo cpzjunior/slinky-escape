@@ -1,7 +1,7 @@
 | 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
 |---|---|---|
 
-# Slinky Escape
+# Slinky Escape: No Cage Can Hold My Hunger
 
 Uma cobrinha gulosa foge do terrário e sai comendo tudo pela casa, pelo quintal, pela rua e
 pela cidade, enquanto o dono furioso tenta pegá-la. Um jogo casual de cobrinha feito com
@@ -123,7 +123,7 @@ anuláveis e **documentação XML obrigatória** em todo membro público.
 
 ## Versões
 
-`scripts/publish.ps1` roda os testes e gera um zip autocontido por sistema em
+`scripts/publish.ps1` roda os testes e gera um pacote autocontido por sistema em
 `artifacts/release/<versão>/` ([detalhes](docs/03-how-to/README.pt-BR.md#publicar-uma-versão)).
 
 ## Contribuição e licença
