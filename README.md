@@ -70,8 +70,16 @@ Click an image to open the video.
 
 ## Requirements
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Windows, Linux or macOS (MonoGame DesktopGL)
+The desktop game only needs the [.NET 10 SDK](https://dotnet.microsoft.com/download). The other
+versions are optional:
+
+| Version | Project | MonoGame | Install besides .NET |
+|---|---|---|---|
+| Desktop (Windows, Linux, macOS) | `src/SlinkyEscape` | DesktopGL 3.8.6.1 | Nothing |
+| Browser | `src/SlinkyEscape.Web` | WebGL2 3.8.7-preview.1 (a preview) | `wasm-tools` workload |
+| Android 9 or newer | `src/SlinkyEscape.Android` | Android 3.8.6.1 | `android` workload, Android SDK and a JDK |
+
+The commands are in [Build the browser and Android versions](docs/03-how-to/README.md#build-the-browser-and-android-versions).
 
 ## Run
 
@@ -85,14 +93,14 @@ builds the fonts.
 
 ## How to play
 
-| | Keyboard | Mouse | Gamepad |
-|---|---|---|---|
-| Steer the snake | Arrows or WASD | The snake heads toward the cursor | Left stick or D-pad |
-| Menus | Arrows, Enter, Esc | Hover, click, wheel | D-pad, A, B |
-| Pause | Esc or P | — | Start |
-| Fullscreen | F11 or Alt+Enter | — | — |
-| Screenshot | F2 | — | — |
-| Record video (needs ffmpeg) | F3 | — | — |
+| | Keyboard | Mouse | Gamepad | Touch |
+|---|---|---|---|---|
+| Steer the snake | Arrows or WASD | The snake heads toward the cursor | Left stick or D-pad | Swipe anywhere |
+| Menus | Arrows, Enter, Esc | Hover, click, wheel | D-pad, A, B | Buttons on the screen, or two taps on the row |
+| Pause | Esc or P | — | Start | Button in the corner |
+| Fullscreen | F11 or Alt+Enter | — | — | — |
+| Screenshot | F2 | — | — | — |
+| Record video (needs ffmpeg) | F3 | — | — | — |
 
 The keyboard is the default; change it in **Options**. Eat until the hunger meter is full,
 then slither out through the exit. Chasers catch the snake by its head; touching the body

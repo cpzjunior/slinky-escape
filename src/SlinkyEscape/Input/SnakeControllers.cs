@@ -3,6 +3,7 @@ using SlinkyEscape.Core;
 using SlinkyEscape.Core.Controllers;
 using SlinkyEscape.Rendering;
 using SlinkyEscape.Settings;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using NVector2 = System.Numerics.Vector2;
 
@@ -18,6 +19,7 @@ public static class SnakeControllerFactory
     {
         ControlScheme.Mouse => new MouseSnakeController(input),
         ControlScheme.Gamepad => new GamePadSnakeController(input),
+        ControlScheme.Touch => new TouchSnakeController(input),
         _ => new KeyboardSnakeController(input),
     };
 }
@@ -137,6 +139,32 @@ public sealed class GamePadSnakeController : ISnakeController
     }
 }
 
+/// <summary>
+/// A swipe anywhere turns the snake, which keeps going that way after the finger leaves, as with a key.
+/// A finger that never leaves works as a stick: whoever prefers it does not need another option.
+/// </summary>
+public sealed class TouchSnakeController : ISnakeController
+{
+    private readonly InputState _input;
+
+    /// <summary>Creates the controller.</summary>
+    /// <param name="input">Shared input snapshot.</param>
+    public TouchSnakeController(InputState input)
+    {
+        _input = input;
+    }
+
+    /// <summary>The stick, which is also drawn.</summary>
+    public TouchStick Stick { get; } = new(TouchLayout.IsOnStick);
+
+    /// <inheritdoc />
+    public SnakeCommand GetCommand(IEscapeView escape, float deltaSeconds)
+    {
+        var push = Stick.Read(_input.Touches);
+        return push == Vector2.Zero ? SnakeCommand.Straight : new SnakeCommand(new NVector2(push.X, push.Y));
+    }
+}
+
 /// <summary>Helpers to describe a control scheme on screen.</summary>
 public static class ControlSchemes
 {
@@ -147,6 +175,7 @@ public static class ControlSchemes
         ControlScheme.Mouse => "control.mouse",
         ControlScheme.Gamepad => "control.gamepad",
         ControlScheme.Keyboard => "control.keyboard",
+        ControlScheme.Touch => "control.touch",
         _ => throw new ArgumentOutOfRangeException(nameof(scheme), scheme, "Unknown control scheme."),
     };
 

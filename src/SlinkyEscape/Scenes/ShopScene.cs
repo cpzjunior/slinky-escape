@@ -57,21 +57,28 @@ public sealed class ShopScene : Scene
 
         // The preview: the snake wearing the highlighted item over what it already wears.
         var preview = SelectedItem() is { } item ? ShopCatalog.Wear(Services.PlayerLook, item) : Services.PlayerLook;
-        renderer.FillRect(60f, 120f, 400f, 440f, theme.Panel * 0.6f);
+        renderer.FillRect(IsNarrow ? TouchLayout.RowsStart : 60f, 120f, IsNarrow ? 280f : 400f, 440f, theme.Panel * 0.6f);
         DrawPreview(renderer, preview);
 
         _menu.Draw(renderer);
 
         var stats = Text.Format("shop.progress", OwnedCount(), ShopCatalog.All.Count, Services.Shop.TotalEarned);
-        renderer.DrawWrapped(renderer.UiFont, stats, 260f, 572f, 380f, theme.TextDim, 0.55f);
+        renderer.DrawWrapped(renderer.UiFont, stats, PreviewCenter, 572f, IsNarrow ? 280f : 380f, theme.TextDim, 0.55f);
 
         if (_messageTimer > 0f && _message is not null)
         {
-            renderer.DrawText(renderer.UiFont, _message, new Vector2(860f, 612f), _messageColor * MathF.Min(1f, _messageTimer * 2f), TextAlign.Center, 0.75f);
+            renderer.DrawText(renderer.UiFont, _message, new Vector2(ListCenter, 612f), _messageColor * MathF.Min(1f, _messageTimer * 2f), TextAlign.Center, 0.75f);
         }
 
         ScreenDrawing.DrawFooter(renderer, Text.Get("shop.hint"));
     }
+
+    /// <summary>With a finger, the preview and the list leave both sides to the buttons.</summary>
+    private bool IsNarrow => Input.UsingTouch;
+
+    private float PreviewCenter => IsNarrow ? TouchLayout.RowsStart + 140f : 260f;
+
+    private float ListCenter => IsNarrow ? TouchLayout.RowsStart + TouchLayout.MenuRoom - 280f : 860f;
 
     /// <summary>A big snake curled in an S shape, swaying gently, wearing the previewed look.</summary>
     private void DrawPreview(Renderer renderer, SnakeLook look)
@@ -82,17 +89,17 @@ public sealed class ShopScene : Scene
         for (var i = 1; i <= 16; i++)
         {
             var t = i / 16f;
-            var x = 330f - t * 210f;
+            var x = PreviewCenter + 70f - t * (IsNarrow ? 180f : 210f);
             var y = 300f + MathF.Sin(t * MathF.PI * 2f + sway) * 70f * t;
             _previewBody.Add(new Vector2(x, y));
         }
 
-        var head = new Vector2(352f, 300f + MathF.Sin(sway) * 2f);
+        var head = new Vector2(PreviewCenter + 92f, 300f + MathF.Sin(sway) * 2f);
         SnakeArt.Draw(renderer, head, -0.1f + sway * 0.3f, _previewBody, look, _time, 1f, scale);
         var tail = _previewBody[^1];
         if (look.Trail != Trail.None)
         {
-            renderer.DrawText(renderer.UiFont, Text.Get($"item.Trail.{look.Trail}"), new Vector2(260f, 500f), renderer.Theme.TextDim, TextAlign.Center, 0.6f);
+            renderer.DrawText(renderer.UiFont, Text.Get($"item.Trail.{look.Trail}"), new Vector2(PreviewCenter, 500f), renderer.Theme.TextDim, TextAlign.Center, 0.6f);
             renderer.FillCircle(tail + new Vector2(-30f, 10f), 4f, renderer.Theme.Accent * 0.6f);
             renderer.FillCircle(tail + new Vector2(-48f, 0f), 3f, renderer.Theme.Accent * 0.4f);
         }
@@ -107,7 +114,7 @@ public sealed class ShopScene : Scene
         _shelfItems.Clear();
         _shelfItems.AddRange(ShopCatalog.InCategory(_category));
 
-        var menu = new Menu { CenterX = 860f, Top = 110f, Width = 700f, RowHeight = 44f, TextScale = 0.82f, OnBack = GoBack }
+        var menu = new Menu { CenterX = ListCenter, Top = 110f, Width = IsNarrow ? 560f : 700f, RowHeight = 44f, TextScale = IsNarrow ? 0.7f : 0.82f, OnBack = GoBack }
             .Add(new ChoiceItem<ShopCategory>(
                 () => Text.Get("shop.shelf"),
                 Enum.GetValues<ShopCategory>(),

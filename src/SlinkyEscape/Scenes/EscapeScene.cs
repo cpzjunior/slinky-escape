@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using SlinkyEscape.Audio;
@@ -150,11 +151,9 @@ public sealed class EscapeScene : Scene
             return;
         }
 
-        if (Input.Pause && _run.Phase != EscapePhase.Over)
+        if ((Input.Pause || PauseButtonTapped()) && _run.Phase != EscapePhase.Over)
         {
-            _paused = true;
-            _pauseMenu.Select(0);
-            Services.Audio.Play(SoundCue.MenuBack);
+            Pause();
             return;
         }
 
@@ -199,7 +198,8 @@ public sealed class EscapeScene : Scene
         }
 
         _effects.DrawTexts(renderer);
-        EscapeHud.Draw(renderer, Text, _run, _setup, _time);
+        EscapeHud.Draw(renderer, Text, _run, _setup, _time, hasPauseButton: ShowsTouchControls);
+        DrawTouchControls(renderer);
         DrawCenterMessages(renderer);
 
         if (GameInfo.IsDebugBuild)
@@ -312,6 +312,45 @@ public sealed class EscapeScene : Scene
             // A hint that the snake waits for a direction.
             renderer.DrawTextCentered(renderer.UiFont, "?", head + new Vector2(0f, -28f), renderer.Theme.Accent, 0.8f);
         }
+    }
+
+    /// <summary>Opens the pause menu, unless the escape is over or already paused.</summary>
+    public void Pause()
+    {
+        if (_paused || _run.Phase == EscapePhase.Over)
+        {
+            return;
+        }
+
+        _paused = true;
+        _pauseMenu.Select(0);
+        Services.Audio.Play(SoundCue.MenuBack);
+    }
+
+    /// <summary>True if the touch controls are on the screen.</summary>
+    private bool ShowsTouchControls => Services.Settings.Control == ControlScheme.Touch || Input.UsingTouch;
+
+    /// <summary>True on the frame a finger taps the pause button.</summary>
+    private bool PauseButtonTapped() => Input.Touches.Any(touch => touch.Started && TouchLayout.IsOnPause(touch.Position));
+
+    /// <summary>The pause button and, only while a finger is down, the stick: the arena needs all the room.</summary>
+    private void DrawTouchControls(Renderer renderer)
+    {
+        if (!ShowsTouchControls)
+        {
+            return;
+        }
+
+        if (!_paused && _controller is TouchSnakeController { Stick: { IsHeld: true } stick })
+        {
+            renderer.DrawRing(stick.Center, TouchStick.Radius, 4f, Color.White * 0.25f);
+            renderer.FillCircle(stick.Finger, 24f, Color.White * 0.25f);
+        }
+
+        var theme = renderer.Theme;
+        renderer.FillCircle(TouchLayout.Pause, TouchLayout.PauseRadius, theme.Line);
+        renderer.FillRect(TouchLayout.Pause.X - 10f, TouchLayout.Pause.Y - 11f, 7f, 22f, theme.Text);
+        renderer.FillRect(TouchLayout.Pause.X + 3f, TouchLayout.Pause.Y - 11f, 7f, 22f, theme.Text);
     }
 
     private void DrawCenterMessages(Renderer renderer)

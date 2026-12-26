@@ -73,8 +73,16 @@ Clique numa imagem para abrir o vídeo.
 
 ## Requisitos
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Windows, Linux ou macOS (MonoGame DesktopGL)
+O jogo de desktop só precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download). As outras
+versões são opcionais:
+
+| Versão | Projeto | MonoGame | O que instalar além do .NET |
+|---|---|---|---|
+| Desktop (Windows, Linux, macOS) | `src/SlinkyEscape` | DesktopGL 3.8.6.1 | Nada |
+| Navegador | `src/SlinkyEscape.Web` | WebGL2 3.8.7-preview.1 (uma prévia) | Workload `wasm-tools` |
+| Android 9 ou mais novo | `src/SlinkyEscape.Android` | Android 3.8.6.1 | Workload `android`, Android SDK e um JDK |
+
+Os comandos estão em [Gerar as versões de navegador e Android](docs/03-how-to/README.pt-BR.md#gerar-as-versões-de-navegador-e-android).
 
 ## Executar
 
@@ -88,14 +96,14 @@ O primeiro build restaura as ferramentas de conteúdo do MonoGame
 
 ## Como jogar
 
-| | Teclado | Mouse | Controle |
-|---|---|---|---|
-| Guiar a cobra | Setas ou WASD | A cobra vai na direção do cursor | Analógico esquerdo ou direcional |
-| Menus | Setas, Enter, Esc | Passar, clicar, rodinha | Direcional, A, B |
-| Pausa | Esc ou P | — | Start |
-| Tela cheia | F11 ou Alt+Enter | — | — |
-| Captura de tela | F2 | — | — |
-| Gravar vídeo (precisa do ffmpeg) | F3 | — | — |
+| | Teclado | Mouse | Controle | Toque |
+|---|---|---|---|---|
+| Guiar a cobra | Setas ou WASD | A cobra vai na direção do cursor | Analógico esquerdo ou direcional | Deslize o dedo em qualquer lugar |
+| Menus | Setas, Enter, Esc | Passar, clicar, rodinha | Direcional, A, B | Botões na tela, ou dois toques na linha |
+| Pausa | Esc ou P | — | Start | Botão no canto |
+| Tela cheia | F11 ou Alt+Enter | — | — | — |
+| Captura de tela | F2 | — | — | — |
+| Gravar vídeo (precisa do ffmpeg) | F3 | — | — | — |
 
 O teclado é o padrão; troque em **Opções**. Coma até o medidor de fome encher e depois
 deslize para fora pela saída. Os perseguidores pegam a cobra pela cabeça; encostar no corpo

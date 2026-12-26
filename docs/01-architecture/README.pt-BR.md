@@ -65,6 +65,7 @@ Por que isso importa:
 | `UI/` | O componente `Menu`, usado por todas as telas | Componentes de UI |
 | `Rendering/` | Primitivas de desenho, a arte das fases e da cobra, temas, captura de tela | Infraestrutura (saída) |
 | `Input/` | Teclado, mouse e controle, e os controles da cobra que os leem | Infraestrutura (entrada) |
+| `Platform/` | O que muda entre desktop, navegador e Android | MonoGame |
 | `Audio/`, `Audio/Music/` | Efeitos sonoros e música sintetizados no código | Infraestrutura |
 | `Localization/` | Traduções carregadas de `Content/Lang/*.json` | Infraestrutura |
 | `Settings/` | Preferências e escolhas do jogo rápido, `JsonFileStore<T>` | Infraestrutura (persistência) |
@@ -72,6 +73,25 @@ Por que isso importa:
 
 Há um único projeto de jogo: as camadas são separadas por pasta e namespace, não por
 assembly. Isso basta para um jogo deste tamanho e mantém o build simples.
+
+## Um jogo, várias plataformas
+
+`Platform/IGamePlatform.cs` lista tudo o que muda entre os sistemas: onde ficam os saves, se o
+jogo pode fechar, se ele roda em uma janela, quais controles existem. As cenas fazem
+perguntas ("posso sair?") e nunca verificam em que sistema estão.
+
+| Projeto | Classe de plataforma | Saves | Fica de fora |
+|---|---|---|---|
+| `src/SlinkyEscape` | `DesktopPlatform` | Arquivos | — |
+| `src/SlinkyEscape.Web` | `WebPlatform` | `localStorage` do navegador | Capturas, "Sair" |
+| `src/SlinkyEscape.Android` | `AndroidPlatform` | Arquivos do aplicativo | Capturas, opções de janela |
+
+Os projetos web e Android incluem os arquivos do projeto de desktop, em vez de referenciar uma
+biblioteca, porque cada um compila com um pacote diferente do MonoGame.
+
+O toque segue a mesma ideia: `TouchStick` transforma um dedo em direção e não sabe nada de cobras. O
+centro dele é onde o dedo encosta, então ele funciona tanto como deslize quanto como direcional segurado. As
+regras já põem as curvas na fila até o próximo quadrado, então o deslize pode terminar bem antes da curva.
 
 ## Dois sistemas de coordenadas
 
@@ -107,7 +127,7 @@ mais claras.
 |---|---|---|
 | Máquina de estados | `Scenes/SceneManager.cs`, `EscapePhase`, `ChaserState` | Um estado por vez; transições explícitas |
 | Observer / barramento de eventos | `Core/Events/` | Quem publica não conhece quem escuta |
-| Strategy | `ISnakeController`: teclado, mouse, controle, bot | Mesma interface, comportamentos intercambiáveis |
+| Strategy | `ISnakeController`: teclado, mouse, controle, toque, bot | Mesma interface, comportamentos intercambiáveis |
 | Command | `SnakeCommand` | O controle diz para onde quer ir; as regras transformam isso numa das quatro direções e põem na fila |
 | Composition root | `SlinkyEscapeGame.LoadContent` | Todos os serviços são criados em um só lugar |
 | Objetos de valor / records | `EscapeRules`, `EscapeResult`, `ChaserProfile`, `SnakeLook` | Dados imutáveis, alterados com `with` |

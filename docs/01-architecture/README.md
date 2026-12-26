@@ -64,6 +64,7 @@ Why it matters:
 | `UI/` | The `Menu` widget used by every screen | UI components |
 | `Rendering/` | Drawing primitives, the level and snake art, themes, frame capture | Infrastructure (output) |
 | `Input/` | Keyboard, mouse and gamepad, and the snake controllers that read them | Infrastructure (input) |
+| `Platform/` | What changes between desktop, browser and Android | MonoGame |
 | `Audio/`, `Audio/Music/` | Sound effects and music synthesized in code | Infrastructure |
 | `Localization/` | Translations loaded from `Content/Lang/*.json` | Infrastructure |
 | `Settings/` | Preferences and quick play choices, `JsonFileStore<T>` | Infrastructure (persistence) |
@@ -71,6 +72,25 @@ Why it matters:
 
 There is a single game project: layers are separated by folder and namespace, not by
 assembly. That is enough for a game this size and keeps the build simple.
+
+## One game, several platforms
+
+`Platform/IGamePlatform.cs` lists everything that changes between systems: where the saves go,
+whether the game can quit, whether it runs in a window, which controls exist.
+Scenes ask it questions ("can I quit?") and never check which system they run on.
+
+| Project | Platform class | Saves | Left out |
+|---|---|---|---|
+| `src/SlinkyEscape` | `DesktopPlatform` | Files | — |
+| `src/SlinkyEscape.Web` | `WebPlatform` | The browser's `localStorage` | Captures, "Quit" |
+| `src/SlinkyEscape.Android` | `AndroidPlatform` | Files of the app | Captures, window options |
+
+The web and Android projects include the source files of the desktop project, instead of
+referencing a library, because each one compiles against a different MonoGame package.
+
+Touch follows the same idea: `TouchStick` turns a finger into a direction and knows nothing about snakes. Its
+center is wherever the finger lands, so it works both as a swipe and as a stick that is held. The rules
+already queue the turns until the next square, so a swipe can end long before the turn.
 
 ## Two coordinate systems
 
@@ -106,7 +126,7 @@ clearer.
 |---|---|---|
 | State machine | `Scenes/SceneManager.cs`, `EscapePhase`, `ChaserState` | One state at a time; transitions are explicit |
 | Observer / event bus | `Core/Events/` | Publishers don't know their listeners |
-| Strategy | `ISnakeController`: keyboard, mouse, gamepad, bot | Same interface, interchangeable behaviors |
+| Strategy | `ISnakeController`: keyboard, mouse, gamepad, touch, bot | Same interface, interchangeable behaviors |
 | Command | `SnakeCommand` | Controllers say where they want to go; the rules turn it into one of four directions and queue it |
 | Composition root | `SlinkyEscapeGame.LoadContent` | All services are created in one place |
 | Value objects / records | `EscapeRules`, `EscapeResult`, `ChaserProfile`, `SnakeLook` | Immutable data, changed with `with` |
